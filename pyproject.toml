@@ -1,0 +1,68 @@
+[project]
+name = "rss"
+version = "0.1.0"
+description = "hanwarai の RSS フィード生成をまとめた単一リポジトリ"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "defusedxml>=0.7.1",
+    "feedgenerator>=2.2.0",
+    "jinja2>=3.1.6",
+    "lxml>=6.0.2",
+    "requests>=2.33.1",
+]
+
+[project.optional-dependencies]
+# alphapolis だけがブラウザ実行を必要とする。既定の install を軽く保つため extra に分ける
+browser = ["playwright>=1.56.0"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19.1",
+    "pre-commit>=4.4.0",
+    "pytest>=9.0.1",
+    "pytest-cov>=7.0.0",
+    "requests-mock>=1.12.1",
+    "ruff>=0.15.1",
+    "types-requests>=2.33.0.20251016",
+]
+# uv 本体のバージョン。各リポに散っていたピンをここ 1 か所に集約した
+ci = ["uv==0.13.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rsskit"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=rsskit --cov=sites --cov-report=term-missing --cov-fail-under=80"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",  # formatter と衝突する
+    "CPY001",  # 著作権ヘッダは付けない
+    "D",       # docstring は必須にしない。Why not はコメントで書く方針
+    "T201",    # print は各サイトの進捗出力に使っている
+]
+
+[tool.ruff.lint.per-file-ignores]
+# S603: テストが叩くのは固定パスの自前スクリプトで、外部入力は通らない
+"tests/**" = ["INP001", "PLR2004", "S101", "S603"]
+
+[tool.mypy]
+files = ["src", "sites", "tests"]
+python_version = "3.13"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["defusedxml.*", "feedgenerator.*"]
+ignore_missing_imports = true

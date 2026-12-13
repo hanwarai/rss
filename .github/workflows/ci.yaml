@@ -1,0 +1,65 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  # ジョブ名 check は main の branch protection が必須チェックとして参照する。変えないこと
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: actionlint
+        # 本体のバージョンは action 既定の latest に任せる。ここを固定すると
+        # Dependabot が追えないピンになり黙って腐る
+        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
+
+      # actionlint は式の中身しか検査しない。二重波括弧が一重に潰れると、YAML としても
+      # ワークフロー定義としても妥当な「ただの文字列」になり、警告なしで素通りする。
+      # シェル変数の展開は波括弧の直後に空白を置かず、変数名にドットや括弧も含まない
+      # ため誤検知しない
+      - name: Guard against collapsed expressions
+        run: |
+          if grep -rnE '\$\{ |\$\{(github|secrets|steps|env|inputs|matrix|needs|runner|job|jobs|vars|strategy|hashFiles)[.(]' .github/workflows/; then
+            echo "::error::GitHub Actions の式が波括弧 1 組に潰れている。上記の箇所を二重波括弧に直すこと"
+            exit 1
+          fi
+
+      - name: Resolve uv version
+        id: uv-version
+        run: .github/scripts/resolve-uv-version.sh >> "$GITHUB_OUTPUT"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ steps.uv-version.outputs.version }}
+          enable-cache: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: "pyproject.toml"
+
+      # --locked: --frozen は uv.lock を使うだけで pyproject.toml との整合性を見ない。
+      # Dependabot PR の lock ずれはここでしか検出できない
+      - name: Install the project
+        run: uv sync --locked --all-extras
+
+      - name: ruff check
+        run: uv run ruff check .
+
+      - name: ruff format
+        run: uv run ruff format --check .
+
+      - name: mypy
+        run: uv run mypy
+
+      - name: pytest
+        run: uv run pytest
