@@ -10,7 +10,9 @@ JSON は {"target": 対象ファイル, "tests": pytest に渡すパス,
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -18,9 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def main(spec_path: str) -> int:
+def main(spec_path: str, *, root: Path = ROOT) -> int:
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
-    target = ROOT / spec["target"]
+    target = root / spec["target"]
     original = target.read_text(encoding="utf-8")
     survived = 0
     try:
@@ -31,11 +33,23 @@ def main(spec_path: str) -> int:
                 continue
             target.write_text(original.replace(mutation["old"], mutation["new"]), encoding="utf-8")
             result = subprocess.run(  # noqa: S603
-                ["uv", "run", "pytest", spec["tests"], "-q", "--no-cov", "-p", "no:cacheprovider"],  # noqa: S607
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    spec["tests"],
+                    "-q",
+                    "--no-cov",
+                    "-p",
+                    "no:cacheprovider",
+                ],
                 capture_output=True,
                 text=True,
                 check=False,
-                cwd=ROOT,
+                cwd=root,
+                # .pyc の鮮度は「mtime の秒 + サイズ」で判定される。同じ長さの置換を同じ秒に
+                # 戻すと変異の .pyc が有効なまま残り、以後のテストが変異のまま走る
+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             )
             killed = result.returncode != 0
             survived += not killed
@@ -43,6 +57,7 @@ def main(spec_path: str) -> int:
             print(f"{'KILLED  ' if killed else 'SURVIVED'} {mutation['name']}: {summary}")
     finally:
         target.write_text(original, encoding="utf-8")
+        Path(importlib.util.cache_from_source(str(target))).unlink(missing_ok=True)
     return 1 if survived else 0
 
 
