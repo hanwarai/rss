@@ -59,7 +59,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # S603: テストが叩くのは固定パスの自前スクリプトで、外部入力は通らない
-"tests/**" = ["INP001", "PLR2004", "S101", "S603"]
+# S105: モックの認証トークンはダミー値。本物の秘密はテストに置かない
+"tests/**" = ["INP001", "PLR2004", "S101", "S105", "S603"]
 
 [tool.mypy]
 files = ["src", "sites", "tests", "tools"]
