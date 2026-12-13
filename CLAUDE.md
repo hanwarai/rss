@@ -47,9 +47,9 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 - `sites/<name>/feed.csv`、`templates/index.html` — 配信対象の ID と index のテンプレート
 - `tests/<name>/` — サイトごとのテスト (`__init__.py` を置く。置かないと各サイトの同名テストが衝突する)
 
-移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)
+移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)
 
-**単一フィード型** (`saitama_np`) は `feed.csv` も index も持たず、`sites/<name>/feeds/feed.xml` を 1 本だけ書く。seed も不要で、取得に失敗したら run ごと落として前回の deploy を残す
+**単一フィード型** (`saitama_np`、`free_only`) は `feed.csv` を持たず、フィードを 1 本だけ書く (saitama_np は `feed.xml`、free_only は `rss.xml` と、それを案内する index.html)。seed も不要で、全件取れなかったら run ごと落として前回の deploy を残す
 
 ## Gotchas
 
