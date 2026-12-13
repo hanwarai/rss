@@ -21,4 +21,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run python -m sites.<name> # 単一サイトのフィード生成
 tools/fleet-health.sh         # 配信中のフィードが非空かを一括点検
+
+# 生成物を公開中のフィードと突き合わせる (退行があれば exit 1)
+uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
 ```

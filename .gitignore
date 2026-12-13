@@ -7,9 +7,10 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 
-# 生成物。配信は GitHub Pages 側が持つのでリポジトリでは追跡しない
+# 生成物。配信は GitHub Pages 側が持つのでリポジトリでは追跡しない。
+# ディレクトリごと除外しているので中の .gitkeep を否定パターンで戻すことはできない。
+# 出力先は各サイトが mkdir するので置かなくてよい
 sites/*/feeds/
-!sites/*/feeds/.gitkeep
 
 .claude/settings.local.json
 .claude/command_histories.log

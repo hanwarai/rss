@@ -40,6 +40,9 @@ packages = ["src/rsskit"]
 [tool.pytest.ini_options]
 addopts = "--cov=rsskit --cov=sites --cov-report=term-missing --cov-fail-under=80"
 testpaths = ["tests"]
+# sites/ は wheel に入れない (配信は checkout したツリーで python -m sites.<name> を回す)。
+# uv run pytest の sys.path にはリポジトリ直下が入らないので明示する
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
@@ -59,7 +62,7 @@ ignore = [
 "tests/**" = ["INP001", "PLR2004", "S101", "S603"]
 
 [tool.mypy]
-files = ["src", "sites", "tests"]
+files = ["src", "sites", "tests", "tools"]
 python_version = "3.13"
 strict = true
 

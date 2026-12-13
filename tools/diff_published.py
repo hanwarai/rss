@@ -1,0 +1,160 @@
+"""公開中のフィードと手元の生成物を突き合わせ、公開版から失われたものを退行として出す。
+
+使い方: uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
+
+終了コード:
+  0  退行なし。新着は note として出すだけで成否に影響させない
+  1  退行あり (公開版にあった feed / entry / title / index のリンクが生成物に無い)
+  2  比較できない (引数の誤り、公開版の index が取れない)
+
+生成時刻が違えば新着が増えるのは正常なので、バイト一致では比べない。
+"""
+
+from __future__ import annotations
+
+import csv
+import sys
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from http import HTTPStatus
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from defusedxml import ElementTree
+
+from rsskit import DEFAULT_TIMEOUT, create_session
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+ATOM = "{http://www.w3.org/2005/Atom}"
+NOT_GENERATED = "生成されていない"
+
+
+@dataclass(frozen=True)
+class Finding:
+    message: str
+    regression: bool
+
+
+def _parse_feed(body: bytes) -> tuple[str, list[str]] | None:
+    try:
+        root = ElementTree.fromstring(body)
+    except ElementTree.ParseError:
+        return None
+    title = root.findtext(f"{ATOM}title") or ""
+    # 件数でなく atom:id で同定する。件数だと 1 件消えて 1 件増えたときに素通りする
+    entry_ids = [entry.findtext(f"{ATOM}id") or "" for entry in root.iter(f"{ATOM}entry")]
+    return title, entry_ids
+
+
+def compare_feed(published: bytes, local: bytes | None) -> list[Finding]:
+    if local is None:
+        return [Finding(NOT_GENERATED, regression=True)]
+    before = _parse_feed(published)
+    after = _parse_feed(local)
+    if after is None:
+        return [Finding("生成物を XML として読めない", regression=True)]
+    if before is None:
+        return [Finding("公開版を XML として読めない", regression=False)]
+
+    findings: list[Finding] = []
+    if before[0] != after[0]:
+        findings.append(
+            Finding(f"title が変わった: {before[0]!r} -> {after[0]!r}", regression=True)
+        )
+    findings.extend(
+        Finding(f"entry が消えた: {entry_id}", regression=True)
+        for entry_id in before[1]
+        if entry_id not in after[1]
+    )
+    findings.extend(
+        Finding(f"新着 entry: {entry_id}", regression=False)
+        for entry_id in after[1]
+        if entry_id not in before[1]
+    )
+    return findings
+
+
+class _FeedLinks(HTMLParser):
+    # 正規表現で <a> を数えない。index が rss.xml への静的リンクを 1 本持つだけの型だと、
+    # 中身が空でも「1 本ある」に見える
+    def __init__(self) -> None:
+        super().__init__()
+        self.feed_ids: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        href = dict(attrs).get("href") or ""
+        if tag == "a" and href.endswith(".xml"):
+            self.feed_ids.append(href.removesuffix(".xml"))
+
+
+def _index_feed_ids(body: bytes) -> list[str]:
+    parser = _FeedLinks()
+    parser.feed(body.decode("utf-8"))
+    return parser.feed_ids
+
+
+def compare_index(published: bytes, local: bytes | None) -> list[Finding]:
+    if local is None:
+        return [Finding(NOT_GENERATED, regression=True)]
+    before = _index_feed_ids(published)
+    after = _index_feed_ids(local)
+    findings = [
+        Finding(f"index から消えた: {feed_id}", regression=True)
+        for feed_id in before
+        if feed_id not in after
+    ]
+    findings.extend(
+        Finding(f"index に増えた: {feed_id}", regression=False)
+        for feed_id in after
+        if feed_id not in before
+    )
+    return findings
+
+
+def _read_feed_ids(feed_csv: Path) -> list[str]:
+    with feed_csv.open(encoding="utf-8") as fp:
+        return [row[0].strip() for row in csv.reader(fp) if row and row[0].strip()]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 2:  # noqa: PLR2004
+        print(__doc__, file=sys.stderr)
+        return 2
+    site_dir, base_url = Path(args[0]), args[1].rstrip("/")
+    session = create_session()
+
+    # index が取れないなら比較そのものが成り立っていない。URL を打ち間違えると
+    # 全件 404 になり、全部 note のまま exit 0 で緑に見える
+    index_url = f"{base_url}/index.html"
+    if session.get(index_url, timeout=DEFAULT_TIMEOUT).status_code == HTTPStatus.NOT_FOUND:
+        print(f"公開版の index が取れない: {index_url}", file=sys.stderr)
+        return 2
+
+    names = [f"{feed_id}.xml" for feed_id in _read_feed_ids(site_dir / "feed.csv")]
+    names.append("index.html")
+    regressions = 0
+    for name in names:
+        response = session.get(f"{base_url}/{name}", timeout=DEFAULT_TIMEOUT)
+        local_path = site_dir / "feeds" / name
+        local = local_path.read_bytes() if local_path.exists() else None
+        if response.status_code == HTTPStatus.NOT_FOUND:
+            findings = [Finding("公開版がまだ無い", regression=False)]
+        else:
+            response.raise_for_status()
+            compare = compare_index if name == "index.html" else compare_feed
+            findings = compare(response.content, local)
+        for finding in findings:
+            print(f"{'REGRESSION' if finding.regression else 'note'} {name}: {finding.message}")
+        if not findings:
+            print(f"ok {name}")
+        regressions += sum(finding.regression for finding in findings)
+
+    print(f"{len(names)} files checked, {regressions} regressions")
+    return 1 if regressions else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
