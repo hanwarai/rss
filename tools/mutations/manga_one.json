@@ -1,0 +1,22 @@
+{
+  "target": "sites/manga_one/scraper.py",
+  "tests": "tests/manga_one",
+  "mutations": [
+    {"name": "paid kept", "old": "        if field == CHAPTER_LOCK_FIELD and wire == \"msg\":\n            return None\n", "new": ""},
+    {"name": "no subtitle", "old": "    title = f\"{label} {subtitle}\" if subtitle else label", "new": "    title = label"},
+    {"name": "label optional", "old": "    if chapter_id is None or not label or not match:", "new": "    if chapter_id is None or not match:"},
+    {"name": "utc dates", "old": "        pubdate = datetime(year, month, day, tzinfo=JST)", "new": "        pubdate = datetime(year, month, day, tzinfo=timezone.utc)"},
+    {"name": "impossible date crashes", "old": "    except ValueError:\n        return None\n    title", "new": "    except KeyError:\n        return None\n    title"},
+    {"name": "sorted by id", "old": "key=lambda c: (c.pubdate, c.chapter_id)", "new": "key=lambda c: c.chapter_id"},
+    {"name": "duplicates kept", "old": "            chapters.setdefault(chapter.chapter_id, chapter)", "new": "            chapters[len(chapters)] = chapter"},
+    {"name": "work title optional", "old": "    if not title:\n        return None\n    return WorkMeta(", "new": "    return WorkMeta("},
+    {"name": "work info shape unchecked", "old": "    if work_info is None or work_info[0] != \"msg\":", "new": "    if work_info is None:"},
+    {"name": "get instead of post", "old": "    response = session.post(\n        viewer_api_url(title_id, chapter_id), data=b\"{}\", timeout=DEFAULT_TIMEOUT\n    )", "new": "    response = session.get(viewer_api_url(title_id, chapter_id), timeout=DEFAULT_TIMEOUT)"},
+    {"name": "no json content type", "old": "        headers={\"Content-Type\": \"application/json\"}, allowed_methods=(\"GET\", \"POST\")", "new": "        allowed_methods=(\"GET\", \"POST\")"},
+    {"name": "error page parsed", "old": "    if not response.ok:", "new": "    if False:"},
+    {"name": "chapter id unchecked", "old": "        if not CHAPTER_ID_RE.fullmatch(chapter_id):", "new": "        if False:"},
+    {"name": "one failure stops all", "old": "        except Exception:\n            # 1", "new": "        except KeyError:\n            # 1"},
+    {"name": "seed ignored", "old": "    entries = resolve_index_entries([title_id for title_id, _ in rows], fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"},
+    {"name": "link to api", "old": "            link=chapter_url(title_id, chapter.chapter_id),", "new": "            link=viewer_api_url(title_id, str(chapter.chapter_id)),"}
+  ]
+}

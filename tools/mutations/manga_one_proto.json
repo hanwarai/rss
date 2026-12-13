@@ -1,0 +1,17 @@
+{
+  "target": "sites/manga_one/proto.py",
+  "tests": "tests/manga_one/test_proto.py",
+  "mutations": [
+    {"name": "no truncation check", "old": "        if i >= len(buf):\n            msg = \"varint truncated\"\n            raise DecodeError(msg)\n", "new": ""},
+    {"name": "no varint length cap", "old": "        if shift > VARINT_MAX_SHIFT:", "new": "        if False:"},
+    {"name": "fixed overrun accepted", "old": "    if i + size > len(buf):", "new": "    if False:"},
+    {"name": "length overrun accepted", "old": "    if i + length > len(buf):", "new": "    if False:"},
+    {"name": "empty is message", "old": "    if inner:\n", "new": "    if inner is not None:\n"},
+    {"name": "no bytes fallback", "old": "    except UnicodeDecodeError:\n        return (field, \"bytes\", sub), i", "new": "    except UnicodeDecodeError:\n        raise"},
+    {"name": "big-endian fixed64", "old": "read_fixed(buf, i, \"<Q\", 8)", "new": "read_fixed(buf, i, \">Q\", 8)"},
+    {"name": "fixed32 width", "old": "read_fixed(buf, i, \"<I\", 4)", "new": "read_fixed(buf, i, \"<Q\", 8)"},
+    {"name": "group accepted", "old": "            msg = f\"unsupported wire type {wire}\"\n            raise DecodeError(msg)", "new": "            break"},
+    {"name": "decode raises", "old": "    except DecodeError:\n        return None", "new": "    except KeyError:\n        return None"},
+    {"name": "last match", "old": "        if f == field:\n            return wire, value\n    return None", "new": "        if f == field:\n            found = (wire, value)\n    return found if 'found' in locals() else None"}
+  ]
+}
