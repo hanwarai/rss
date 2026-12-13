@@ -1,6 +1,7 @@
 """bigcomics のフィードを生成し、配信リポの feeds/ にコミットして push する。
 
-使い方: uv run python tools/publish_bigcomics.py <hanwarai/bigcomics-rss のチェックアウト>
+使い方: uv run python -m tools.publish_bigcomics <hanwarai/bigcomics-rss のチェックアウト>
+(ファイル指定で走らせると sites を import できない。-m でリポジトリ直下を import 元にする)
 
 Claude のクラウド定期タスクから呼ぶ。配信リポの Actions は取得をせず、
 コミット済みの feeds/ を Pages に出すだけ。1 作品も取れなかったときと、
