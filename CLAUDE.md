@@ -29,6 +29,10 @@ uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<r
 
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す
 uv run python tools/mutate.py tools/mutations/<name>.json
+
+# bigcomics を生成して配信リポの feeds/ に push する (クラウド定期タスクが呼ぶ)。
+# 1 作品も取れなかったときは push せず exit 1。seed があると index は書けてしまうため
+uv run python tools/publish_bigcomics.py <hanwarai/bigcomics-rss のチェックアウト>
 ```
 
 ## Architecture
@@ -49,7 +53,7 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 
 移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)、`to_corona_ex` (hanwarai/to-corona-ex-rss)、`bigcomics` (hanwarai/bigcomics-rss)
 
-`bigcomics` は上流の WAF が Actions の IP を 403 で弾くため、Actions では全作品が取れず run が赤くなる (2026-10-23 から。手元の回線からは取れる)。配信を戻すには Actions 以外の IP から走らせる必要があり、その判断はユーザーに預けている
+`bigcomics` は上流の WAF が Actions の IP を 403 で弾く (2026-10-23 から。手元の回線からは取れる)。そのため取得は Claude のクラウド定期タスクが `tools/publish_bigcomics.py` で行い、bigcomics-rss の `feeds/` にコミットして push する。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。クラウド環境の既定のネットワーク設定は bigcomics.jp を通さない (2026-12-13 に確認)。許可した環境でタスクを動かすまで、配信は止まったまま
 
 **単一フィード型** (`saitama_np`、`free_only`) は `feed.csv` を持たず、フィードを 1 本だけ書く (saitama_np は `feed.xml`、free_only は `rss.xml` と、それを案内する index.html)。seed も不要で、全件取れなかったら run ごと落として前回の deploy を残す
 

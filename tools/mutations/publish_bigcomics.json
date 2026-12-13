@@ -1,0 +1,12 @@
+{
+  "target": "tools/publish_bigcomics.py",
+  "tests": "tests/test_publish_bigcomics.py",
+  "mutations": [
+    {"name": "removed series kept", "old": "        if path.stem not in ids:\n            path.unlink()\n", "new": "        pass\n"},
+    {"name": "push when nothing fetched", "old": "    if not fetched:\n        msg", "new": "    if False:\n        msg"},
+    {"name": "deletions not staged", "old": "\"add\", \"--all\", \"--force\", \"feeds\"", "new": "\"add\", \"--force\", \"feeds/*.xml\", \"feeds/index.html\""},
+    {"name": "empty commit pushed", "old": "    if git(pages_repo, \"diff\", \"--cached\", \"--quiet\", check=False) == 0:\n        return f\"{summary}、変更なし\"\n", "new": ""},
+    {"name": "not pushed", "old": "    git(pages_repo, \"push\", \"origin\", \"HEAD:main\")\n", "new": ""},
+    {"name": "count only ids fetched", "old": "f\"{len(fetched)}/{len(ids)} 作品を取得\"", "new": "f\"{len(fetched)}/{len(fetched)} 作品を取得\""}
+  ]
+}
