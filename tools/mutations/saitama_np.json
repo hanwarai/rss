@@ -1,0 +1,17 @@
+{
+  "target": "sites/saitama_np/scraper.py",
+  "tests": "tests/saitama_np",
+  "mutations": [
+    {"name": "both layouts", "old": "LIST_SELECTOR = \"div.pc-only ul.newslist-1-grid > li\"", "new": "LIST_SELECTOR = \"ul.newslist-1-grid > li\""},
+    {"name": "utc midnight", "old": "datetime(year, month, day, tzinfo=JST)", "new": "datetime(year, month, day, tzinfo=UTC)"},
+    {"name": "bare id", "old": "        \"unique_id\": href,", "new": "        \"unique_id\": extract_article_id(href),"},
+    {"name": "non-article accepted", "old": "    extract_article_id(href)\n\n", "new": "\n"},
+    {"name": "warn on ad slots", "old": "        if not li.select_one(\"h2.newslist-1-tt\"):\n            continue\n", "new": ""},
+    {"name": "crash on broken article", "old": "        except ValueError as exc:", "new": "        except KeyError as exc:"},
+    {"name": "no media namespace", "old": "        attrs[\"xmlns:media\"] = \"http://search.yahoo.com/mrss/\"\n", "new": ""},
+    {"name": "no thumbnail", "old": "            handler.addQuickElement(\"media:thumbnail\", \"\", {\"url\": thumbnail})", "new": "            pass"},
+    {"name": "no charset detection", "old": "    response.encoding = response.apparent_encoding or \"utf-8\"\n", "new": ""},
+    {"name": "browser user agent", "old": "    return create_session(user_agent=USER_AGENT)", "new": "    return create_session()"},
+    {"name": "write empty feed", "old": "    if not items:\n", "new": "    if False:\n"}
+  ]
+}
