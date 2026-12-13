@@ -138,7 +138,7 @@ def build_feed_for_series(
     return title
 
 
-def main(*, feed_list: Path = FEED_LIST_PATH, feeds_dir: Path = FEEDS_DIR) -> None:
+def main(*, feed_list: Path = FEED_LIST_PATH, feeds_dir: Path = FEEDS_DIR) -> dict[str, str]:
     session = new_session()
     series_hashes = read_feed_ids(feed_list, SERIES_HASH_RE)
     fetched: dict[str, str] = {}
@@ -152,7 +152,8 @@ def main(*, feed_list: Path = FEED_LIST_PATH, feeds_dir: Path = FEEDS_DIR) -> No
         if title is not None:
             fetched[series_hash] = title
 
-    # 上流の WAF が Actions の IP を弾くと全作品が取れない。そのときは render_index が
-    # 空の index を書かずに止まり、run が赤くなる (旧版は空を配信して緑のままだった)
+    # 全作品が取れなくても、seed があれば index はそこから埋まって止まらない。
+    # 今回取れた作品は戻り値で返し、全滅の判定は呼び出し側 (tools/publish_bigcomics.py) がする
     entries = resolve_index_entries(series_hashes, fetched, feeds_dir)
     render_index(entries, feeds_dir=feeds_dir, template_dir=TEMPLATE_DIR)
+    return fetched

@@ -41,8 +41,12 @@ def test_keeps_seeded_title_when_a_series_is_blocked(
     )
     seed(feeds_dir, SERIES_A, "作品A")
 
-    scraper.main(feed_list=write_feed_csv(tmp_path, SERIES_A, SERIES_B), feeds_dir=feeds_dir)
+    fetched = scraper.main(
+        feed_list=write_feed_csv(tmp_path, SERIES_A, SERIES_B), feeds_dir=feeds_dir
+    )
 
+    # seed で index は埋まるので、今回取れたかどうかは戻り値でしか分からない
+    assert fetched == {SERIES_B: "作品B"}
     index = (feeds_dir / "index.html").read_text(encoding="utf-8")
     assert f'<a href="{SERIES_A}.xml">作品A</a>' in index
     assert f'<a href="{SERIES_B}.xml">作品B</a>' in index
