@@ -63,9 +63,10 @@ problems=0
 printf '%-22s %-20s %-20s %-10s %6s %6s\n' REPO DEPLOY AUTO-MERGE FEED PR ISSUE
 
 for r in "${REPOS[@]}"; do
-  # 配信ワークフローのファイル名はリポによって揺れる (gh-pages.yaml 以外もありうる) ので名前で引く
+  # 配信ワークフローのファイル名はリポによって揺れるので名前で引く。本リポへ移した
+  # リポは publish-from-monorepo.yaml、Mac のルーティンで取る bigcomics-rss は gh-pages.yaml
   deploy_wf=$(gh api "repos/$OWNER/$r/actions/workflows" \
-    --jq '.workflows[] | select(.path | test("pages|deploy")) | .path' | head -1)
+    --jq '.workflows[] | select(.path | test("publish|pages|deploy")) | .path' | head -1)
 
   if [ -n "$deploy_wf" ]; then
     # 実行中の run は conclusion が空で返る。そのまま出すと success と見分けが付かず
