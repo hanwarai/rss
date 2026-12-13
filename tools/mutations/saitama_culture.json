@@ -1,0 +1,20 @@
+{
+  "target": "sites/saitama_culture/scraper.py",
+  "tests": "tests/saitama_culture",
+  "mutations": [
+    {"name": "no waf headers", "old": "    session.headers.update(API_HEADERS)\n", "new": ""},
+    {"name": "no raise_for_status", "old": "    response.raise_for_status()\n", "new": ""},
+    {"name": "accept fail status", "old": "    if payload.get(\"status\") != \"success\":", "new": "    if False:"},
+    {"name": "accept non-list", "old": "    if not isinstance(shows, list):", "new": "    if False:"},
+    {"name": "utc dates", "old": "naive.replace(tzinfo=JST)", "new": "naive.replace(tzinfo=UTC)"},
+    {"name": "sub always appended", "old": "    if sub and sub != main:", "new": "    if sub:"},
+    {"name": "no id fallback", "old": "show.get(\"show_group_main_title\") or show.get(\"show_group_id\") or \"\"", "new": "show.get(\"show_group_main_title\") or \"\""},
+    {"name": "long explanation", "old": "    parts: list[str] = []\n", "new": "    parts: list[str] = [show[\"list_explanation\"]] if show.get(\"list_explanation\") else []\n"},
+    {"name": "sales without status", "old": "        if status:\n            parts.append", "new": "        if True:\n            parts.append"},
+    {"name": "bare id", "old": "        \"unique_id\": link,", "new": "        \"unique_id\": show_group_id,"},
+    {"name": "no thumbnail", "old": "        item[\"media_thumbnail\"] = image_url\n", "new": "        pass\n"},
+    {"name": "crash on broken show", "old": "        except (KeyError, ValueError) as exc:", "new": "        except KeyError as exc:"},
+    {"name": "write empty feed", "old": "    if not feed.items:\n", "new": "    if False:\n"},
+    {"name": "fetch limit", "old": "RECORD_FETCH_LIMIT = 100", "new": "RECORD_FETCH_LIMIT = 20"}
+  ]
+}

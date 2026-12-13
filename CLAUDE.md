@@ -48,18 +48,19 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 - `src/rsskit/http.py` — `create_session()`。UA と Retry をここで一元管理
 - `src/rsskit/feedcsv.py` — `feed.csv` の読み取り。ID は `fullmatch` で検証する
 - `src/rsskit/index.py` — index の生成と、**取得失敗時に既存フィードから作品名を読み戻す経路**
+- `src/rsskit/atom.py` — `AtomFeedWithMedia`。item の `media_thumbnail` を `<media:thumbnail>` で書く
 - `sites/<name>/scraper.py` — サイト固有の取得処理と `main(feed_list=, feeds_dir=)`。パスは `Path(__file__)` 基準で、CWD に依存しない
 - `sites/<name>/__main__.py` — logging の設定と `main()` の呼び出しだけ
 - `sites/<name>/feed.csv`、`templates/index.html` — 配信対象の ID と index のテンプレート
 - `tests/<name>/` — サイトごとのテスト (`__init__.py` を置く。置かないと各サイトの同名テストが衝突する)
 
-移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)、`to_corona_ex` (hanwarai/to-corona-ex-rss)、`bigcomics` (hanwarai/bigcomics-rss)
+移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)、`to_corona_ex` (hanwarai/to-corona-ex-rss)、`bigcomics` (hanwarai/bigcomics-rss)、`saitama_culture` (hanwarai/saitama-culture-rss)
 
 `bigcomics` は上流の WAF (CloudFront) が Actions の IP も Claude のクラウド環境の IP も 403 で弾く (2026-12-13 に両方確認。手元の家庭回線からは取れる)。そのため取得は、ユーザーの Mac (Remote Control の環境) で動く Claude ルーティンが `tools/bigcomics-routine.sh` を呼んで行い、bigcomics-rss の `feeds/` にコミットして push する。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。Mac が止まっている間は更新も止まる
 
 新規: `manga_up` (配信先 hanwarai/manga-up-rss)。作品ページの RSC ペイロード (`self.__next_f.push`) から話の一覧を読み、Web で今すぐ無料の話 (`publishingStatus == 3`) だけを載せる。話に公開日が無いため、entry の日付は前回のフィードに載った日を引き継ぎ、初めて見えた話は実行時刻になる。seed が無いと全話の日付がその回の時刻に揃う
 
-**単一フィード型** (`saitama_np`、`free_only`) は `feed.csv` を持たず、フィードを 1 本だけ書く (saitama_np は `feed.xml`、free_only は `rss.xml` と、それを案内する index.html)。seed も不要で、全件取れなかったら run ごと落として前回の deploy を残す
+**単一フィード型** (`saitama_np`、`saitama_culture`、`free_only`) は `feed.csv` を持たず、フィードを 1 本だけ書く (saitama_np と saitama_culture は `feed.xml`、free_only は `rss.xml` と、それを案内する index.html)。seed も不要で、全件取れなかったら run ごと落として前回の deploy を残す
 
 ## Gotchas
 

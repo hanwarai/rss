@@ -1,0 +1,9 @@
+{
+  "target": "src/rsskit/atom.py",
+  "tests": "tests/test_atom.py",
+  "mutations": [
+    {"name": "no media namespace", "old": "        attrs[\"xmlns:media\"] = \"http://search.yahoo.com/mrss/\"\n", "new": ""},
+    {"name": "no thumbnail", "old": "            handler.addQuickElement(\"media:thumbnail\", \"\", {\"url\": thumbnail})", "new": "            pass"},
+    {"name": "empty thumbnail written", "old": "        if thumbnail:\n", "new": "        if True:\n"}
+  ]
+}

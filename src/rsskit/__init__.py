@@ -1,3 +1,4 @@
+from rsskit.atom import AtomFeedWithMedia
 from rsskit.feedcsv import read_feed_ids, read_feed_rows
 from rsskit.http import DEFAULT_TIMEOUT, DEFAULT_USER_AGENT, create_session
 from rsskit.index import (
@@ -10,6 +11,7 @@ from rsskit.index import (
 __all__ = [
     "DEFAULT_TIMEOUT",
     "DEFAULT_USER_AGENT",
+    "AtomFeedWithMedia",
     "IndexEntry",
     "create_session",
     "read_existing_feed_title",
