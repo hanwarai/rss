@@ -1,0 +1,16 @@
+{
+  "target": "sites/to_corona_ex/scraper.py",
+  "tests": "tests/to_corona_ex",
+  "mutations": [
+    {"name": "no api key", "old": "    return create_session(headers={\"x-api-environment-key\": API_KEY})", "new": "    return create_session()"},
+    {"name": "http error ignored", "old": "    response.raise_for_status()\n    data", "new": "    data"},
+    {"name": "untitled comic written", "old": "    if not isinstance(title, str) or not title:\n", "new": "    if False:\n"},
+    {"name": "paid episodes asked", "old": "            \"episode_status\": \"free_viewing\",\n", "new": ""},
+    {"name": "oldest first", "old": "            \"order\": \"desc\",", "new": "            \"order\": \"asc\","},
+    {"name": "episode link to comic", "old": "link=f\"{SITE_URL}/episodes/{episode['id']}\"", "new": "link=f\"{SITE_URL}/comics/{comic_id}\""},
+    {"name": "timezone dropped", "old": "pubdate=datetime.fromisoformat(episode[\"published_at\"]),", "new": "pubdate=datetime.fromisoformat(episode[\"published_at\"]).replace(tzinfo=None),"},
+    {"name": "no description", "old": "description=comic.get(\"description\") or \"\",", "new": "description=\"\","},
+    {"name": "one failure stops all", "old": "        except Exception:\n", "new": "        except KeyError:\n"},
+    {"name": "seed title dropped", "old": "    entries = resolve_index_entries(comic_ids, fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
