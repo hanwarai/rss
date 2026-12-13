@@ -1,5 +1,7 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
+import feedgenerator
 import pytest
 import requests_mock as rm_module
 
@@ -10,8 +12,7 @@ BASE = "https://example.github.io/site-rss"
 
 def atom(title: str, *entry_ids: str) -> bytes:
     entries = "".join(
-        f"<entry><title>第{i}話</title><id>{entry_id}</id></entry>"
-        for i, entry_id in enumerate(entry_ids, start=1)
+        f"<entry><title>話 {entry_id}</title><id>{entry_id}</id></entry>" for entry_id in entry_ids
     )
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -23,6 +24,23 @@ def atom(title: str, *entry_ids: str) -> bytes:
 def index(*feed_ids: str, extra: str = "") -> bytes:
     links = "".join(f'<li><a href="{feed_id}.xml">{feed_id}</a></li>' for feed_id in feed_ids)
     return f"<html><body>{extra}<ul>{links}</ul></body></html>".encode()
+
+
+def generated(title: str, *episodes: tuple[str, str]) -> bytes:
+    # 合成 XML だけで検証すると、実際の feedgenerator の出力を読めていなくても通る
+    feed = feedgenerator.Atom1Feed(
+        title=title, link="https://example.com/", description="", language="ja"
+    )
+    for unique_id, episode_title in episodes:
+        feed.add_item(
+            unique_id=unique_id,
+            title=episode_title,
+            link=f"https://example.com/{unique_id}",
+            description="",
+            pubdate=datetime(2026, 1, 1, tzinfo=UTC),
+            content="",
+        )
+    return str(feed.writeString("utf-8")).encode()
 
 
 def regressions(findings: list[Finding]) -> list[str]:
@@ -51,6 +69,21 @@ class TestCompareFeed:
         findings = compare_feed(atom("作品", "E1"), atom("作品", "E1", "E2"))
         assert regressions(findings) == []
         assert findings
+
+    def test_reads_feedgenerator_output(self) -> None:
+        before = generated("作品", ("E1", "第1話"), ("E2", "第2話"))
+        after = generated("作品", ("E1", "第1話"))
+        assert compare_feed(before, before) == []
+        assert regressions(compare_feed(before, after)) == ["entry が消えた: E2"]
+
+    def test_changed_entry_title_is_regression(self) -> None:
+        before = generated("作品", ("E1", "第1話 序章"))
+        after = generated("作品", ("E1", "第1話"))
+        expected = (
+            "entry が変わった: E1 ('第1話 序章', 'https://example.com/E1')"
+            " -> ('第1話', 'https://example.com/E1')"
+        )
+        assert regressions(compare_feed(before, after)) == [expected]
 
     def test_unparsable_local_feed_is_regression(self) -> None:
         findings = compare_feed(atom("作品", "E1"), b"<feed><unclosed>")
@@ -91,13 +124,17 @@ class TestMain:
         requests_mock.get(f"{BASE}/{name}", content=body)
 
     def test_returns_zero_when_nothing_is_lost(
-        self, requests_mock: rm_module.Mocker, site_dir: Path
+        self, requests_mock: rm_module.Mocker, site_dir: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         self.publish(requests_mock, "A.xml", atom("作品A", "A1"))
         self.publish(requests_mock, "B.xml", atom("作品B", "B1"))
         self.publish(requests_mock, "index.html", index("A", "B"))
 
         assert main([str(site_dir), BASE]) == 0
+        # ok の根拠として、公開版から何を読んで照合したかを出す
+        out = capsys.readouterr().out
+        assert "ok B.xml: title='作品B', entry 1 件を照合" in out
+        assert "ok index.html: リンク 2 本を照合" in out
 
     def test_returns_one_when_published_entry_is_lost(
         self, requests_mock: rm_module.Mocker, site_dir: Path, capsys: pytest.CaptureFixture[str]

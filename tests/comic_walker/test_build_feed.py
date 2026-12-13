@@ -72,6 +72,18 @@ def test_returns_none_without_writing_on_http_error(
     assert not (tmp_path / f"{WORK_CODE}.xml").exists()
 
 
+def test_keeps_seeded_feed_on_error_status_with_page_body(
+    requests_mock: rm_module.Mocker, tmp_path: Path
+) -> None:
+    # CDN が古いページを 5xx で返すなど、エラー時でも本文がパースできることがある
+    seeded = tmp_path / f"{WORK_CODE}.xml"
+    seeded.write_text("seeded", encoding="utf-8")
+    requests_mock.get(detail_url(WORK_CODE), status_code=500, text=detail_html(title="エラー本文"))
+
+    assert build_feed_for_work(create_session(), WORK_CODE, tmp_path) is None
+    assert seeded.read_text(encoding="utf-8") == "seeded"
+
+
 def test_returns_none_without_next_data(requests_mock: rm_module.Mocker, tmp_path: Path) -> None:
     assert build(requests_mock, tmp_path, "<html><body>nope</body></html>") is None
 

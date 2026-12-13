@@ -4,7 +4,8 @@
 
 終了コード:
   0  退行なし。新着は note として出すだけで成否に影響させない
-  1  退行あり (公開版にあった feed / entry / title / index のリンクが生成物に無い)
+  1  退行あり (公開版にあった feed・entry・index のリンクが生成物に無い、
+     または作品名、entry の title・link が変わった)
   2  比較できない (引数の誤り、公開版の index が取れない)
 
 生成時刻が違えば新着が増えるのは正常なので、バイト一致では比べない。
@@ -37,15 +38,34 @@ class Finding:
     regression: bool
 
 
-def _parse_feed(body: bytes) -> tuple[str, list[str]] | None:
+@dataclass(frozen=True)
+class FeedSummary:
+    title: str
+    # atom:id -> (entry の title, link の href)
+    entries: dict[str, tuple[str, str]]
+
+
+def _parse_feed(body: bytes) -> FeedSummary | None:
     try:
         root = ElementTree.fromstring(body)
     except ElementTree.ParseError:
         return None
-    title = root.findtext(f"{ATOM}title") or ""
     # 件数でなく atom:id で同定する。件数だと 1 件消えて 1 件増えたときに素通りする
-    entry_ids = [entry.findtext(f"{ATOM}id") or "" for entry in root.iter(f"{ATOM}entry")]
-    return title, entry_ids
+    entries: dict[str, tuple[str, str]] = {}
+    for entry in root.iter(f"{ATOM}entry"):
+        link = entry.find(f"{ATOM}link")
+        entries[entry.findtext(f"{ATOM}id") or ""] = (
+            entry.findtext(f"{ATOM}title") or "",
+            (link.get("href") if link is not None else None) or "",
+        )
+    return FeedSummary(title=root.findtext(f"{ATOM}title") or "", entries=entries)
+
+
+def describe_feed(body: bytes) -> str:
+    summary = _parse_feed(body)
+    if summary is None:
+        return "XML として読めない"
+    return f"title={summary.title!r}, entry {len(summary.entries)} 件を照合"
 
 
 def compare_feed(published: bytes, local: bytes | None) -> list[Finding]:
@@ -59,19 +79,22 @@ def compare_feed(published: bytes, local: bytes | None) -> list[Finding]:
         return [Finding("公開版を XML として読めない", regression=False)]
 
     findings: list[Finding] = []
-    if before[0] != after[0]:
+    if before.title != after.title:
         findings.append(
-            Finding(f"title が変わった: {before[0]!r} -> {after[0]!r}", regression=True)
+            Finding(f"title が変わった: {before.title!r} -> {after.title!r}", regression=True)
         )
-    findings.extend(
-        Finding(f"entry が消えた: {entry_id}", regression=True)
-        for entry_id in before[1]
-        if entry_id not in after[1]
-    )
+    for entry_id, old in before.entries.items():
+        new = after.entries.get(entry_id)
+        if new is None:
+            findings.append(Finding(f"entry が消えた: {entry_id}", regression=True))
+        elif new != old:
+            findings.append(
+                Finding(f"entry が変わった: {entry_id} {old} -> {new}", regression=True)
+            )
     findings.extend(
         Finding(f"新着 entry: {entry_id}", regression=False)
-        for entry_id in after[1]
-        if entry_id not in before[1]
+        for entry_id in after.entries
+        if entry_id not in before.entries
     )
     return findings
 
@@ -93,6 +116,10 @@ def _index_feed_ids(body: bytes) -> list[str]:
     parser = _FeedLinks()
     parser.feed(body.decode("utf-8"))
     return parser.feed_ids
+
+
+def describe_index(body: bytes) -> str:
+    return f"リンク {len(_index_feed_ids(body))} 本を照合"
 
 
 def compare_index(published: bytes, local: bytes | None) -> list[Finding]:
@@ -141,15 +168,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         local_path = site_dir / "feeds" / name
         local = local_path.read_bytes() if local_path.exists() else None
         if response.status_code == HTTPStatus.NOT_FOUND:
-            findings = [Finding("公開版がまだ無い", regression=False)]
-        else:
-            response.raise_for_status()
-            compare = compare_index if name == "index.html" else compare_feed
-            findings = compare(response.content, local)
+            print(f"note {name}: 公開版がまだ無い")
+            continue
+        response.raise_for_status()
+        is_index = name == "index.html"
+        findings = (compare_index if is_index else compare_feed)(response.content, local)
         for finding in findings:
             print(f"{'REGRESSION' if finding.regression else 'note'} {name}: {finding.message}")
         if not findings:
-            print(f"ok {name}")
+            # 「差分なし」が何も読めていない結果でないことを、照合した中身で示す
+            describe = describe_index if is_index else describe_feed
+            print(f"ok {name}: {describe(response.content)}")
         regressions += sum(finding.regression for finding in findings)
 
     print(f"{len(names)} files checked, {regressions} regressions")

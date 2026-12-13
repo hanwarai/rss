@@ -95,7 +95,7 @@ def parse_episode(work_code: str, episode: dict[str, Any]) -> Episode | None:
     sub_title = episode.get("subTitle")
     return Episode(
         unique_id=str(code),
-        title=f"{title} {sub_title}" if sub_title else str(title),
+        title=f"{title} {sub_title}".strip() if sub_title else str(title),
         link=episode_url(work_code, str(code)),
         pubdate=pubdate,
     )

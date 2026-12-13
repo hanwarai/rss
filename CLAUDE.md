@@ -19,8 +19,9 @@ uv run pre-commit install         # コミット時に上記をまとめて走�
 # 配信中のフィードが非空か、滞留している PR・Issue を一括点検する
 tools/fleet-health.sh
 
-# 生成物を公開中のフィードと突き合わせる。公開版にあった feed / entry / title /
-# index のリンクが消えていれば exit 1。サイトを移植したら本番差し替え前に必ず回す
+# 生成物を公開中のフィードと突き合わせる。公開版にあった feed・entry・index のリンクが
+# 消えたか、作品名・entry の title / link が変わっていれば exit 1。新着は成否に影響しない。
+# entry の updated と本文は見ない。サイトを移植したら本番差し替え前に必ず回す
 uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
 
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す
