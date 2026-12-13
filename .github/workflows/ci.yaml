@@ -19,7 +19,7 @@ jobs:
       - name: actionlint
         # 本体のバージョンは action 既定の latest に任せる。ここを固定すると
         # Dependabot が追えないピンになり黙って腐る
-        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
 
       # actionlint は式の中身しか検査しない。二重波括弧が一重に潰れると、YAML としても
       # ワークフロー定義としても妥当な「ただの文字列」になり、警告なしで素通りする。
@@ -37,7 +37,7 @@ jobs:
         run: .github/scripts/resolve-uv-version.sh >> "$GITHUB_OUTPUT"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ steps.uv-version.outputs.version }}
           enable-cache: true
