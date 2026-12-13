@@ -32,7 +32,7 @@ uv run python tools/mutate.py tools/mutations/<name>.json
 
 # bigcomics を生成して配信リポの feeds/ に push する (クラウド定期タスクが呼ぶ)。
 # 1 作品も取れなかったときは push せず exit 1。seed があると index は書けてしまうため
-uv run python tools/publish_bigcomics.py <hanwarai/bigcomics-rss のチェックアウト>
+uv run python -m tools.publish_bigcomics <hanwarai/bigcomics-rss のチェックアウト>
 ```
 
 ## Architecture
