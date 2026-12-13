@@ -1,0 +1,15 @@
+{
+  "target": "sites/tver/scraper.py",
+  "tests": "tests/tver",
+  "mutations": [
+    {"name": "no web header", "old": "SERIES_SEASONS_URL.format(series_id), headers=WEB_PLATFORM", "new": "SERIES_SEASONS_URL.format(series_id)"},
+    {"name": "no credentials", "old": "params={\"platform_uid\": platform.uid, \"platform_token\": platform.token},", "new": "params={},"},
+    {"name": "keep non-episodes", "old": "if content.get(\"type\") != \"episode\":", "new": "if False:"},
+    {"name": "first season only", "old": "for season in seasons[\"result\"][\"contents\"]:", "new": "for season in seasons[\"result\"][\"contents\"][:1]:"},
+    {"name": "title without label", "old": "title=f\"{episode['title']}: {episode['broadcastDateLabel']}\",", "new": "title=episode[\"title\"],"},
+    {"name": "naive pubdate", "old": "datetime.fromtimestamp(episode[\"viewStatus\"][\"startAt\"], tz=UTC)", "new": "datetime.fromtimestamp(episode[\"viewStatus\"][\"startAt\"])"},
+    {"name": "narrow except", "old": "        except Exception:", "new": "        except KeyError:"},
+    {"name": "platform failure ignored", "old": "    platform = create_platform(session)\n", "new": "    platform = Platform(uid=\"\", token=\"\")\n"},
+    {"name": "index ignores seed", "old": "entries = resolve_index_entries(series_ids, fetched, feeds_dir)", "new": "entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
