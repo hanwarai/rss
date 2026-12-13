@@ -1,0 +1,18 @@
+{
+  "target": "sites/manga_up/scraper.py",
+  "tests": "tests/manga_up",
+  "mutations": [
+    {"name": "ticket kept", "old": "        return chapter.publishing_status == PUBLISHING_FREE_CHAPTER", "new": "        return chapter.publishing_status != 1"},
+    {"name": "status fallback for all", "old": "    if chapter.publishing_status is not None:\n        return", "new": "    if chapter.publishing_status in (1, 2, 3):\n        return"},
+    {"name": "first script only", "old": "    return \"\".join(json.loads(chunk) for chunk in FLIGHT_CHUNK_RE.findall(html))", "new": "    return \"\".join(json.loads(chunk) for chunk in FLIGHT_CHUNK_RE.findall(html)[:1])"},
+    {"name": "no whitespace skip", "old": "rf'\"{re.escape(key)}\"\\s*:\\s*'", "new": "rf'\"{re.escape(key)}\":'"},
+    {"name": "no title guard", "old": "if not isinstance(title_name, str) or not title_name or not isinstance(raw_chapters, list):", "new": "if not isinstance(raw_chapters, list):"},
+    {"name": "dates always now", "old": "pubdate=first_seen.get(entry_id, now),", "new": "pubdate=now,"},
+    {"name": "sub name dropped", "old": "    return f\"{chapter.sub_name} {chapter.name}\".strip()", "new": "    return chapter.name"},
+    {"name": "error page parsed", "old": "    if not response.ok:\n", "new": "    if False:\n"},
+    {"name": "unknown page overwrites", "old": "    if page is None:\n        logger.warning(\"%s: title name or chapters not found in the page\", title_id)\n        return None\n", "new": "    if page is None:\n        page = TitlePage(title_name=title_id, chapters=[])\n"},
+    {"name": "broken previous feed crashes", "old": "    except ElementTree.ParseError:\n", "new": "    except KeyError:\n"},
+    {"name": "one failure stops all", "old": "        except Exception:\n", "new": "        except KeyError:\n"},
+    {"name": "seed title dropped", "old": "    entries = resolve_index_entries(title_ids, fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
