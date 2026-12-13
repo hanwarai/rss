@@ -28,7 +28,7 @@ dev = [
     "types-requests>=2.33.0.20251016",
 ]
 # uv 本体のバージョン。各リポに散っていたピンをここ 1 か所に集約した
-ci = ["uv==0.13.9"]
+ci = ["uv==0.13.13"]
 
 [build-system]
 requires = ["hatchling"]
