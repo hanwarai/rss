@@ -21,7 +21,8 @@ tools/fleet-health.sh
 
 # 生成物を公開中のフィードと突き合わせる。公開版にあった feed・entry・index のリンクが
 # 消えたか、作品名・entry の title / link が変わっていれば exit 1。新着は成否に影響しない。
-# entry の updated と本文は見ない。サイトを移植したら本番差し替え前に必ず回す
+# entry の updated と本文は見ない。サイトを移植したら本番差し替え前に必ず回す。
+# 配信の常時ゲートにはしない (無料期間が終わった entry が正当に消え、そのたびに deploy が止まる)
 uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
 
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す
