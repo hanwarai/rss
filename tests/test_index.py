@@ -116,8 +116,12 @@ class TestRenderIndex:
             render_index([], feeds_dir=feeds_dir, template_dir=template_dir)
         assert "作品A" in (feeds_dir / "index.html").read_text(encoding="utf-8")
 
-    def test_allows_empty_index_when_none_exists(self, tmp_path: Path, template_dir: Path) -> None:
-        # 初回構築時は空でよい
+    def test_refuses_empty_index_even_when_none_exists(
+        self, tmp_path: Path, template_dir: Path
+    ) -> None:
+        # CI は feeds/ が空の checkout から始まり、seed も index.html は取らない。
+        # 上流と seed が同時に全滅したとき、ここで止めないと空の index が deploy される
         feeds_dir = tmp_path / "feeds"
-        render_index([], feeds_dir=feeds_dir, template_dir=template_dir)
-        assert (feeds_dir / "index.html").exists()
+        with pytest.raises(ValueError, match="空"):
+            render_index([], feeds_dir=feeds_dir, template_dir=template_dir)
+        assert not (feeds_dir / "index.html").exists()
