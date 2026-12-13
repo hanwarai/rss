@@ -154,6 +154,26 @@ class TestMain:
 
         assert main([str(site_dir), BASE]) == 2
 
+    def test_single_feed_site_compares_local_feed_files(
+        self, requests_mock: rm_module.Mocker, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # feed.csv も index も持たず、feed.xml 1 本だけを配信する型
+        (tmp_path / "feeds").mkdir()
+        (tmp_path / "feeds" / "feed.xml").write_bytes(atom("まちの話題", "N2"))
+        self.publish(requests_mock, "feed.xml", atom("まちの話題", "N1", "N2"))
+
+        assert main([str(tmp_path), BASE]) == 1
+        assert "feed.xml: entry が消えた: N1" in capsys.readouterr().out
+
+    def test_single_feed_site_returns_two_when_nothing_is_published(
+        self, requests_mock: rm_module.Mocker, tmp_path: Path
+    ) -> None:
+        (tmp_path / "feeds").mkdir()
+        (tmp_path / "feeds" / "feed.xml").write_bytes(atom("まちの話題", "N1"))
+        requests_mock.get(rm_module.ANY, status_code=404)
+
+        assert main([str(tmp_path), BASE]) == 2
+
     def test_unpublished_feed_is_note_not_regression(
         self, requests_mock: rm_module.Mocker, site_dir: Path
     ) -> None:
