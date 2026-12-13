@@ -1,0 +1,15 @@
+{
+  "target": "sites/bigcomics/scraper.py",
+  "tests": "tests/bigcomics",
+  "mutations": [
+    {"name": "paid kept", "old": "    if anchor.find(\"div\", class_=\"series-eplist-item-access-paid\") is not None:\n        return False\n", "new": ""},
+    {"name": "waitfree kept", "old": "    return anchor.find(None, attrs={\"data-e2e\": \"eliWfIcon\"}) is None", "new": "    return True"},
+    {"name": "blank title kept", "old": "    if not title:\n        return None\n    episode_hash", "new": "    episode_hash"},
+    {"name": "utc midnight", "old": "pubdate=published.replace(tzinfo=JST),", "new": "pubdate=published.replace(tzinfo=timezone.utc),"},
+    {"name": "hidden prefix kept", "old": "        hidden.extract()\n", "new": "        pass\n"},
+    {"name": "error page parsed", "old": "    if not response.ok:\n", "new": "    if False:\n"},
+    {"name": "untitled written", "old": "    if not title:\n        logger.warning(\"%s: series title not found\"", "new": "    if False:\n        logger.warning(\"%s: series title not found\""},
+    {"name": "one failure stops all", "old": "        except Exception:\n", "new": "        except KeyError:\n"},
+    {"name": "seed title dropped", "old": "    entries = resolve_index_entries(series_hashes, fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
