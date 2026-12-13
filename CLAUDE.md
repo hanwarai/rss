@@ -30,9 +30,11 @@ uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<r
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す
 uv run python tools/mutate.py tools/mutations/<name>.json
 
-# bigcomics を生成して配信リポの feeds/ に push する (クラウド定期タスクが呼ぶ)。
-# 1 作品も取れなかったときは push せず exit 1。seed があると index は書けてしまうため
+# bigcomics を生成して配信リポの feeds/ に push する。1 作品も取れなかったときは push せず exit 1
+# (seed があると index は書けてしまうため)。ルーティンは後者のラッパーを呼ぶ。ラッパーは
+# ~/.cache/bigcomics-routine 下の専用 clone を origin/main に合わせてから前者を走らせる
 uv run python -m tools.publish_bigcomics <hanwarai/bigcomics-rss のチェックアウト>
+tools/bigcomics-routine.sh
 ```
 
 ## Architecture
@@ -53,7 +55,7 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 
 移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)、`to_corona_ex` (hanwarai/to-corona-ex-rss)、`bigcomics` (hanwarai/bigcomics-rss)
 
-`bigcomics` は上流の WAF が Actions の IP を 403 で弾く (2026-10-23 から。手元の回線からは取れる)。そのため取得は Claude のクラウド定期タスクが `tools/publish_bigcomics.py` で行い、bigcomics-rss の `feeds/` にコミットして push する。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。クラウド環境の既定のネットワーク設定は bigcomics.jp を通さない (2026-12-13 に確認)。許可した環境でタスクを動かすまで、配信は止まったまま
+`bigcomics` は上流の WAF (CloudFront) が Actions の IP も Claude のクラウド環境の IP も 403 で弾く (2026-12-13 に両方確認。手元の家庭回線からは取れる)。そのため取得は、ユーザーの Mac (Remote Control の環境) で動く Claude ルーティンが `tools/bigcomics-routine.sh` を呼んで行い、bigcomics-rss の `feeds/` にコミットして push する。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。Mac が止まっている間は更新も止まる
 
 新規: `manga_up` (配信先 hanwarai/manga-up-rss、リポジトリは未作成)。作品ページの RSC ペイロード (`self.__next_f.push`) から話の一覧を読み、Web で今すぐ無料の話 (`publishingStatus == 3`) だけを載せる。話に公開日が無いため、entry の日付は前回のフィードに載った日を引き継ぎ、初めて見えた話は実行時刻になる。seed が無いと全話の日付がその回の時刻に揃う
 
