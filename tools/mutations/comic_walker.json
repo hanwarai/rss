@@ -1,0 +1,16 @@
+{
+  "target": "sites/comic_walker/scraper.py",
+  "tests": "tests/comic_walker",
+  "mutations": [
+    {"name": "oldest first", "old": "for raw in reversed(episodes):", "new": "for raw in episodes:"},
+    {"name": "first query wins", "old": "key[0] == WORK_QUERY_KEY", "new": "True"},
+    {"name": "narrow except", "old": "        except Exception:", "new": "        except ValueError:"},
+    {"name": "keep promotion", "old": " or episode.get(\"type\") == \"pr\"", "new": ""},
+    {"name": "keep inactive", "old": "if not episode.get(\"isActive\")", "new": "if False"},
+    {"name": "drop subtitle", "old": "f\"{title} {sub_title}\".strip() if sub_title else str(title)", "new": "str(title)"},
+    {"name": "no strip", "old": "f\"{title} {sub_title}\".strip() if sub_title", "new": "f\"{title} {sub_title}\" if sub_title"},
+    {"name": "write on http error", "old": "    if not response.ok:\n", "new": "    if False:\n"},
+    {"name": "no title guard", "old": "if not isinstance(work, dict) or not title:", "new": "if not isinstance(work, dict):"},
+    {"name": "index ignores seed", "old": "entries = resolve_index_entries(work_codes, fetched, feeds_dir)", "new": "entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}

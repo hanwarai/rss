@@ -61,11 +61,13 @@ def render_index(
     template_name: str = "index.html",
 ) -> None:
     target = feeds_dir / "index.html"
-    # 取得も seed も全滅したときに空で上書きすると、購読者から全フィードが消える。
+    # 取得も seed も全滅したときに空で書き出すと、購読者から全フィードが消える。
     # bigcomics-rss はこの 1 行が無かったため、上流が 403 を返し始めてから 1 か月、
-    # run は success のまま空の index を配信し続けた (2026-10-23 〜 11-24)
-    if not entries and target.exists():
-        msg = "index が空になる取得結果だったため、既存の index を残して中断した"
+    # run は success のまま空の index を配信し続けた (2026-10-23 〜 11-24)。
+    # 既存 index の有無で条件を緩めないこと。CI の feeds/ は毎回空から始まり
+    # seed も index.html は取らないので、緩めると CI では一度も発火しない
+    if not entries:
+        msg = "index が空になる取得結果だったため、書き出さずに中断した"
         raise ValueError(msg)
 
     env = Environment(loader=FileSystemLoader(str(template_dir)), autoescape=True)

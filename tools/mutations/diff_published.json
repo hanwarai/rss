@@ -1,0 +1,18 @@
+{
+  "target": "tools/diff_published.py",
+  "tests": "tests/test_diff_published.py",
+  "mutations": [
+    {"name": "lost entry ignored", "old": "Finding(f\"entry が消えた: {entry_id}\", regression=True)", "new": "Finding(f\"entry が消えた: {entry_id}\", regression=False)"},
+    {"name": "changed entry ignored", "old": "        elif new != old:\n", "new": "        elif False:\n"},
+    {"name": "entry link not read", "old": "(link.get(\"href\") if link is not None else None) or \"\"", "new": "\"\""},
+    {"name": "title change ignored", "old": "    if before.title != after.title:\n", "new": "    if False:\n"},
+    {"name": "missing local is fine", "old": "    if local is None:\n        return [Finding(NOT_GENERATED, regression=True)]\n    before = _parse_feed", "new": "    if local is None:\n        return []\n    before = _parse_feed"},
+    {"name": "lost index link ignored", "old": "Finding(f\"index から消えた: {feed_id}\", regression=True)", "new": "Finding(f\"index から消えた: {feed_id}\", regression=False)"},
+    {"name": "index by count", "old": "        for feed_id in before\n        if feed_id not in after\n", "new": "        for feed_id in before[len(after):]\n"},
+    {"name": "entries by count", "old": "for entry_id, old in before.entries.items():", "new": "for entry_id, old in list(before.entries.items())[len(after.entries):]:"},
+    {"name": "broken local is fine", "old": "return [Finding(\"生成物を XML として読めない\", regression=True)]", "new": "return []"},
+    {"name": "always exit 0", "old": "return 1 if regressions else 0", "new": "return 0"},
+    {"name": "unreachable index is fine", "old": "        return 2\n\n    names", "new": "        pass\n\n    names"},
+    {"name": "ok without evidence", "old": "            print(f\"ok {name}: {describe(response.content)}\")", "new": "            print(f\"ok {name}\")"}
+  ]
+}
