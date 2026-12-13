@@ -1,0 +1,15 @@
+{
+  "target": "sites/yanmaga/scraper.py",
+  "tests": "tests/yanmaga",
+  "mutations": [
+    {"name": "keep paid episodes", "old": "        if episode.find(\"span\", class_=\"mod-episode-point--free\") is None:\n            continue\n", "new": ""},
+    {"name": "utc dates", "old": "00:00:00+0900", "new": "00:00:00+0000"},
+    {"name": "relative link", "old": "link=BASE_URL + href,", "new": "link=href,"},
+    {"name": "href as id", "old": "unique_id=href.rsplit(\"/\", 1)[1],", "new": "unique_id=href,"},
+    {"name": "crash on broken episode", "old": "            logger.warning(\"skipping episode: expected elements not found\")\n            continue\n", "new": "            raise ValueError\n"},
+    {"name": "no title guard", "old": "if image is None or not isinstance(title, str) or not title:", "new": "if image is None:"},
+    {"name": "narrow except", "old": "        except Exception:", "new": "        except ValueError:"},
+    {"name": "index ignores seed", "old": "resolve_index_entries([feed_id for feed_id, _ in rows], fetched, feeds_dir)", "new": "resolve_index_entries(list(fetched), fetched, feeds_dir)"},
+    {"name": "slug unused", "old": "    return f\"{BASE_URL}/comics/{slug}\"", "new": "    return f\"{BASE_URL}/comics/\""}
+  ]
+}

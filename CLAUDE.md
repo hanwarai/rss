@@ -45,13 +45,13 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 - `sites/<name>/feed.csv`、`templates/index.html` — 配信対象の ID と index のテンプレート
 - `tests/<name>/` — サイトごとのテスト (`__init__.py` を置く。置かないと各サイトの同名テストが衝突する)
 
-移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)
+移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)
 
 ## Gotchas
 
 - **`render_index()` は entries が空なら何も書かず `ValueError` で止まる**（既存 index の有無を問わない）。上流が全件エラーを返したときに空の index が deploy され、購読者から全フィードが消えるのを防ぐ。CI の `feeds/` は毎回空から始まるので、「既存があるときだけ止める」では発火しない。`resolve_index_entries()` と対で使い、seed 済みフィードは index に残すこと
 - 配信ワークフローは走る前に公開中のフィードを curl で `sites/<name>/feeds/` に seed する。`feeds/` は追跡していないので checkout 直後は空で、seed が無いと取得に失敗したフィードが 404 になる。seed 対象は `feed.csv` の ID に限る（グロブで拾うと `feed.csv` から消した作品が復活する）
-- **ID の正規表現と seed の ID の絞り込みは対**。comic_walker は `KC_\d+_S` と seed の `KC_*_S`、tver は `sr[0-9a-z]+`。片方だけ広げると、`feed.csv` に足した作品が生成されるのに seed されない（またはその逆）
+- **ID の正規表現と seed の ID の絞り込みは対**。comic_walker は `KC_\d+_S` と seed の `KC_*_S`、tver は `sr[0-9a-z]+`、yanmaga は `[A-Za-z0-9_-]+`。片方だけ広げると、`feed.csv` に足した作品が生成されるのに seed されない（またはその逆）
 - **403 は Retry の `status_forcelist` に入れない**。上流の WAF が IP で弾いているときはリトライしても通らず実行時間だけ伸びる
 - **`.py` の日本語コメントで全角括弧（）を使わない**。ruff の RUF002 / RUF003 が弾く。半角 () を使うこと（Markdown は lint 対象外）
 - `pyproject.toml` を編集したら必ず `uv lock` して `uv.lock` も一緒にコミットする。CI は `uv sync --locked`
