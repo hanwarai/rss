@@ -1,4 +1,4 @@
-"""8 つのウェブマンガ出版社のシリーズ一覧を巡回し、各シリーズの `?free_only=1`
+"""GigaViewer で動く 12 のウェブマンガサイトのシリーズ一覧を巡回し、各シリーズの `?free_only=1`
 付き RSS URL を 1 本の Atom フィード (feeds/rss.xml) と HTML 索引
 (feeds/index.html) にまとめる。
 
@@ -44,6 +44,7 @@ UPDATED_DATE = datetime(2025, 1, 1)  # noqa: DTZ001
 # コミックガルドの li が持つ唯一のクラス。`s{series_id}` は series id 由来で
 # ビルドハッシュではないため、CSS Modules 化した現行 HTML で唯一安定した足場
 GARDO_ID_CLASS = re.compile(r"^s([0-9]+)$")
+SERIES_THUMBNAIL = re.compile("series-thumbnail")
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,13 @@ def find_tag(element: Tag, name: str, **attrs: Any) -> Tag:  # noqa: ANN401
 
 def find_text(element: Tag, name: str, **attrs: Any) -> str:  # noqa: ANN401
     return find_tag(element, name, **attrs).text.strip()
+
+
+def get_text(found: object, context: Tag) -> str:
+    if isinstance(found, Tag):
+        return found.text.strip()
+    msg = f"見出しが見つからない: {context!s:.120}"
+    raise LookupError(msg)
 
 
 def get_attr(element: Tag, name: str) -> str:
@@ -180,6 +188,52 @@ def parse_comic_earthstar(html: str) -> list[Series]:
     )
 
 
+def parse_ichicomi(html: str) -> list[Series]:
+    soup = BeautifulSoup(html, "html.parser")
+    return dedupe(
+        Series(id_from_url(img_attr(item, "src"), "%2F"), find_text(item, "h4"))
+        for item in soup.find_all("div", class_=re.compile("^Series_series__"))
+    )
+
+
+def parse_comic_zenon(html: str) -> list[Series]:
+    soup = BeautifulSoup(html, "html.parser")
+    return dedupe(
+        Series(
+            # 看板作品の枠は先頭の img が看板アイコン。サムネイルは img-wrapper の中
+            id_from_url(img_attr(find_tag(item, "div", class_="img-wrapper"), "data-src"), "%2F"),
+            # find ではなく find_next。看板作品の枠は入れ子が崩れていて、html.parser では
+            # 見出しが要素の外 (直後の兄弟) に出る。find_next は子孫から先に探すので
+            # 通常の枠では自分の見出しを拾う
+            get_text(item.find_next("h4", class_="item-series-title"), item),
+        )
+        for item in soup.find_all("div", class_="series-item")
+    )
+
+
+def parse_magcomi(html: str) -> list[Series]:
+    soup = BeautifulSoup(html, "html.parser")
+    return dedupe(
+        Series(
+            # Next.js の img は先頭 2 つがプレースホルダで、本物は noscript の中
+            id_from_url(get_attr(find_tag(item, "img", src=SERIES_THUMBNAIL), "src"), "%2F"),
+            find_text(item, "h3"),
+        )
+        for item in soup.find_all("li", class_=re.compile("^SeriesItem_series_item__"))
+    )
+
+
+def parse_comicbunch_kai(html: str) -> list[Series]:
+    soup = BeautifulSoup(html, "html.parser")
+    return dedupe(
+        Series(
+            id_from_url(img_attr(item, "src"), "%2F"),
+            find_text(item, "p", class_=re.compile("^SeriesItem_title__")),
+        )
+        for item in soup.find_all("li", class_=re.compile("^SeriesList_series_item_wrapper__"))
+    )
+
+
 PUBLISHERS: tuple[Publisher, ...] = (
     Publisher(
         "COMIC DAYS", "https://comic-days.com/series", "https://comic-days.com", parse_comic_days
@@ -225,6 +279,21 @@ PUBLISHERS: tuple[Publisher, ...] = (
         "https://comic-earthstar.com/series",
         "https://comic-earthstar.com",
         parse_comic_earthstar,
+    ),
+    Publisher("一迅プラス", "https://ichicomi.com/series", "https://ichicomi.com", parse_ichicomi),
+    Publisher(
+        "ゼノンプラス",
+        "https://comic-zenon.com/series",
+        "https://comic-zenon.com",
+        parse_comic_zenon,
+    ),
+    Publisher("マグコミ", "https://magcomi.com/series", "https://magcomi.com", parse_magcomi),
+    Publisher(
+        "コミックバンチKai",
+        "https://comicbunch-kai.com/series",
+        # 一覧はバンチKai にあるが、作品と RSS はくらげバンチのホストで配信している
+        "https://kuragebunch.com",
+        parse_comicbunch_kai,
     ),
 )
 

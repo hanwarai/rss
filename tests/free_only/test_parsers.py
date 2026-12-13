@@ -27,6 +27,10 @@ PARSERS: list[tuple[str, Parser]] = [
     ("comic_gardo", scraper.parse_comic_gardo),
     ("comic_action", scraper.parse_comic_action),
     ("comic_earthstar", scraper.parse_comic_earthstar),
+    ("ichicomi", scraper.parse_ichicomi),
+    ("comic_zenon", scraper.parse_comic_zenon),
+    ("magcomi", scraper.parse_magcomi),
+    ("comicbunch_kai", scraper.parse_comicbunch_kai),
 ]
 
 
@@ -56,6 +60,27 @@ def test_comic_gardo_finds_the_id_class_among_hashed_ones() -> None:
     # 現行の li は s{id} 1 つだけだが、ハッシュ付きクラスが後ろに増えても id を取り違えない
     html = '<ul><li class="s123 SeriesListItem_item__x9"><h5>作品</h5></li></ul>'
     assert scraper.parse_comic_gardo(html) == [scraper.Series("123", "作品")]
+
+
+def test_comic_zenon_reads_featured_title_outside_its_element() -> None:
+    # 看板作品の枠は </a> と </div> の入れ子が崩れていて、html.parser では見出しの
+    # text-wrapper が要素の外 (直後の兄弟) に出る。看板作品は通常枠に載らないので落とせない
+    html = (
+        '<div class="series-item featured"><div class="series-item-img">'
+        '<div class="ic-kanban"><img data-src="https://cdn/ic-kanban.svg"></div>'
+        '<a href="/e/1"><div class="img-wrapper">'
+        '<img data-src="https://cdn/x%2Fseries-sub-thumbnail-horizontal-with-logo%2F42-abc"></a>'
+        "</div></div>"
+        '<div class="text-wrapper"><h4 class="item-series-title"><a href="/e/1">看板</a></h4></div>'
+        "</div>"
+    )
+    assert scraper.parse_comic_zenon(html) == [scraper.Series("42", "看板")]
+
+
+def test_comicbunch_kai_feeds_are_served_from_kuragebunch() -> None:
+    # comicbunch-kai.com/rss/series/... は 404。作品も RSS もくらげバンチのホストにある
+    publisher = next(p for p in scraper.PUBLISHERS if p.parse is scraper.parse_comicbunch_kai)
+    assert publisher.feed_url("1") == "https://kuragebunch.com/rss/series/1?free_only=1"
 
 
 @pytest.mark.parametrize(("name", "parser"), PARSERS)

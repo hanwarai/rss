@@ -15,6 +15,12 @@
     {"name": "same reason for both", "old": "            reason = \"取得失敗 — 上のエラーを参照\"", "new": "            reason = \"0 件 — selector が上流の HTML 変更で外れた可能性\""},
     {"name": "zero hits not reported", "old": "        if count:\n            continue\n", "new": "        if count or series_list is not None:\n            continue\n"},
     {"name": "index not escaped", "old": "autoescape=True", "new": "autoescape=False"},
-    {"name": "write empty catalog", "old": "    if not rss.items:\n", "new": "    if False:\n"}
+    {"name": "write empty catalog", "old": "    if not rss.items:\n", "new": "    if False:\n"},
+    {"name": "zenon kanban icon as id", "old": "img_attr(find_tag(item, \"div\", class_=\"img-wrapper\"), \"data-src\")", "new": "img_attr(item, \"data-src\")"},
+    {"name": "zenon featured dropped", "old": "            get_text(item.find_next(\"h4\", class_=\"item-series-title\"), item),", "new": "            get_text(item.find(\"h4\", class_=\"item-series-title\"), item),"},
+    {"name": "magcomi placeholder img", "old": "get_attr(find_tag(item, \"img\", src=SERIES_THUMBNAIL), \"src\")", "new": "img_attr(item, \"src\")"},
+    {"name": "bunch kai description as title", "old": "find_text(item, \"p\", class_=re.compile(\"^SeriesItem_title__\"))", "new": "find_text(item, \"p\")"},
+    {"name": "bunch kai rss on own host", "old": "        \"https://kuragebunch.com\",\n        parse_comicbunch_kai,", "new": "        \"https://comicbunch-kai.com\",\n        parse_comicbunch_kai,"},
+    {"name": "ichicomi raw slash", "old": "        Series(id_from_url(img_attr(item, \"src\"), \"%2F\"), find_text(item, \"h4\"))\n        for item in soup.find_all(\"div\", class_=re.compile(\"^Series_series__\"))", "new": "        Series(id_from_url(img_attr(item, \"src\"), \"/\"), find_text(item, \"h4\"))\n        for item in soup.find_all(\"div\", class_=re.compile(\"^Series_series__\"))"}
   ]
 }
