@@ -1,0 +1,27 @@
+{
+  "target": "sites/alphapolis/scraper.py",
+  "tests": "tests/alphapolis",
+  "mutations": [
+    {"name": "no toc wait", "old": "            page.wait_for_selector(f\"#{TOC_ID}\", timeout=NAVIGATION_TIMEOUT_MS)\n", "new": ""},
+    {"name": "no retry on browser error", "old": "            logger.warning(\"browser error on %s (attempt %d): %s\", url, attempt, exc)\n            continue", "new": "            logger.warning(\"browser error on %s (attempt %d): %s\", url, attempt, exc)\n            return None"},
+    {"name": "page left open", "old": "        finally:\n            page.close()\n", "new": "        finally:\n            pass\n"},
+    {"name": "retry client error", "old": "        if response.status < HTTP_SERVER_ERROR:\n            return None\n", "new": ""},
+    {"name": "no retry on server error", "old": "        if response.status < HTTP_SERVER_ERROR:", "new": "        if True:"},
+    {"name": "error body returned", "old": "        if response.ok:", "new": "        if True:"},
+    {"name": "paid kept", "old": "    if not (raw.get(\"rental\") or {}).get(\"isFree\"):\n        return None\n", "new": ""},
+    {"name": "no short title fallback", "old": "    title = raw.get(\"mainTitle\") or raw.get(\"shortTitle\")", "new": "    title = raw.get(\"mainTitle\")"},
+    {"name": "url optional", "old": "    if episode_no is None or not title or not url_path or match is None:", "new": "    if episode_no is None or not title or match is None:"},
+    {"name": "utc dates", "old": "        pubdate = datetime(year, month, day, tzinfo=JST)", "new": "        pubdate = datetime(year, month, day, tzinfo=timezone.utc)"},
+    {"name": "impossible date crashes", "old": "    except ValueError:\n        return None\n    return Episode(", "new": "    except KeyError:\n        return None\n    return Episode("},
+    {"name": "relative link", "old": "link=BASE_URL + url_path)", "new": "link=url_path)"},
+    {"name": "broken json crashes", "old": "    except json.JSONDecodeError as exc:", "new": "    except KeyError as exc:"},
+    {"name": "outline optional", "old": "    if h1 is None or outline is None:", "new": "    if h1 is None:"},
+    {"name": "untrimmed title", "old": "        title=h1.text.strip(),", "new": "        title=h1.text,"},
+    {"name": "no banner image", "old": "    image_url = image.get(\"src\") if isinstance(image, Tag) else None", "new": "    image_url = None"},
+    {"name": "bare comic link", "old": "        link=comic_url(feed_id),", "new": "        link=BASE_URL,"},
+    {"name": "absolute entry id", "old": "            unique_id=str(episode.episode_no),", "new": "            unique_id=episode.link,"},
+    {"name": "waf page silent", "old": "        logger.warning(\"unexpected page for %s: %r\", feed_id, html[:400])", "new": "        logger.warning(\"unexpected page for %s\", feed_id)"},
+    {"name": "one failure stops all", "old": "            except Exception:\n                # 1", "new": "            except KeyError:\n                # 1"},
+    {"name": "seed ignored", "old": "    entries = resolve_index_entries(feed_ids, fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
