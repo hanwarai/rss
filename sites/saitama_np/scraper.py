@@ -6,10 +6,9 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import feedgenerator
 from bs4 import BeautifulSoup, Tag
 
-from rsskit import DEFAULT_TIMEOUT, create_session
+from rsskit import DEFAULT_TIMEOUT, AtomFeedWithMedia, create_session
 
 if TYPE_CHECKING:
     import requests
@@ -115,19 +114,6 @@ def parse_items(html: str) -> list[dict[str, Any]]:
         except ValueError as exc:
             logger.warning("skipping list item: %s", exc)
     return items
-
-
-class AtomFeedWithMedia(feedgenerator.Atom1Feed):  # type: ignore[misc]
-    def root_attributes(self) -> dict[str, str]:
-        attrs: dict[str, str] = super().root_attributes()
-        attrs["xmlns:media"] = "http://search.yahoo.com/mrss/"
-        return attrs
-
-    def add_item_elements(self, handler: Any, item: dict[str, Any]) -> None:  # noqa: ANN401
-        super().add_item_elements(handler, item)
-        thumbnail = item.get("media_thumbnail")
-        if thumbnail:
-            handler.addQuickElement("media:thumbnail", "", {"url": thumbnail})
 
 
 def build_feed(items: list[dict[str, Any]]) -> AtomFeedWithMedia:
