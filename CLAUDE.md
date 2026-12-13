@@ -23,6 +23,8 @@ tools/fleet-health.sh
 # 消えたか、作品名・entry の title / link が変わっていれば exit 1。新着は成否に影響しない。
 # entry の updated と本文は見ない。サイトを移植したら本番差し替え前に必ず回す。
 # 配信の常時ゲートにはしない (無料期間が終わった entry が正当に消え、そのたびに deploy が止まる)
+# ok 行の「entry N 件を照合」が全フィードで 0 なら、公開版がすでに壊れていて照合は空振り。
+# fleet-health は複数フィード型を index のリンク数でしか見ないので、この空は拾えない
 uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
 
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す
@@ -45,7 +47,7 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 - `sites/<name>/feed.csv`、`templates/index.html` — 配信対象の ID と index のテンプレート
 - `tests/<name>/` — サイトごとのテスト (`__init__.py` を置く。置かないと各サイトの同名テストが衝突する)
 
-移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)
+移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)
 
 **単一フィード型** (`saitama_np`) は `feed.csv` も index も持たず、`sites/<name>/feeds/feed.xml` を 1 本だけ書く。seed も不要で、取得に失敗したら run ごと落として前回の deploy を残す
 
@@ -53,7 +55,7 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 
 - **`render_index()` は entries が空なら何も書かず `ValueError` で止まる**（既存 index の有無を問わない）。上流が全件エラーを返したときに空の index が deploy され、購読者から全フィードが消えるのを防ぐ。CI の `feeds/` は毎回空から始まるので、「既存があるときだけ止める」では発火しない。`resolve_index_entries()` と対で使い、seed 済みフィードは index に残すこと
 - 配信ワークフローは走る前に公開中のフィードを curl で `sites/<name>/feeds/` に seed する。`feeds/` は追跡していないので checkout 直後は空で、seed が無いと取得に失敗したフィードが 404 になる。seed 対象は `feed.csv` の ID に限る（グロブで拾うと `feed.csv` から消した作品が復活する）
-- **ID の正規表現と seed の ID の絞り込みは対**。comic_walker は `KC_\d+_S` と seed の `KC_*_S`、tver は `sr[0-9a-z]+`、yanmaga は `[A-Za-z0-9_-]+`。片方だけ広げると、`feed.csv` に足した作品が生成されるのに seed されない（またはその逆）
+- **ID の正規表現と seed の ID の絞り込みは対**。comic_walker は `KC_\d+_S` と seed の `KC_*_S`、tver は `sr[0-9a-z]+`、yanmaga は `[A-Za-z0-9_-]+`、magazinepocket は `[0-9]+`。片方だけ広げると、`feed.csv` に足した作品が生成されるのに seed されない（またはその逆）
 - **403 は Retry の `status_forcelist` に入れない**。上流の WAF が IP で弾いているときはリトライしても通らず実行時間だけ伸びる
 - **`.py` の日本語コメントで全角括弧（）を使わない**。ruff の RUF002 / RUF003 が弾く。半角 () を使うこと（Markdown は lint 対象外）
 - `pyproject.toml` を編集したら必ず `uv lock` して `uv.lock` も一緒にコミットする。CI は `uv sync --locked`
