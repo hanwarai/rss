@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>freeonly-rss</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+</head>
+<body>
+<div class="container">
+    <h1>freeonly-rss</h1>
+    <div class="mt-4 right">
+        <span class="btn btn-sm btn-primary copy-btn" data-cmd="/feed subscribe https://hanwarai.github.io/free-only-rss/rss.xml">/feed subscribe</span>
+    </div>
+    {% for site in sites %}
+    <div class="mt-4">
+        <h2>{{ site['title'] }}</h2>
+        <ul class="list-group">
+            {% for feed in site['feeds'] %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>{{ feed['title'] }}</div>
+                <span class="btn btn-sm btn-primary copy-btn" data-cmd="/feed subscribe {{ feed['url'] }}">/feed subscribe</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+<script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => navigator.clipboard.writeText(btn.dataset.cmd));
+    });
+</script>
+</body>
+</html>

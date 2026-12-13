@@ -1,0 +1,20 @@
+{
+  "target": "sites/free_only/scraper.py",
+  "tests": "tests/free_only",
+  "mutations": [
+    {"name": "browser user agent", "old": "    return create_session(user_agent=\"\")", "new": "    return create_session()"},
+    {"name": "error page parsed", "old": "    response.raise_for_status()\n    return response.text", "new": "    return response.text"},
+    {"name": "failure looks like zero hits", "old": "        logger.exception(\"%s: %s\", publisher.label, type(error).__name__)\n        return None", "new": "        logger.exception(\"%s: %s\", publisher.label, type(error).__name__)\n        return []"},
+    {"name": "failed publisher kept", "old": "        if series_list is None:\n            continue\n        feeds = []", "new": "        if series_list is None:\n            series_list = []\n        feeds = []"},
+    {"name": "moving updated date", "old": "                updateddate=UPDATED_DATE,\n", "new": ""},
+    {"name": "free_only dropped", "old": "/rss/series/{series_id}?free_only=1\"", "new": "/rss/series/{series_id}\""},
+    {"name": "last duplicate wins", "old": "        unique.setdefault(item.series_id, item)", "new": "        unique[item.series_id] = item"},
+    {"name": "separator normalized", "old": "        Series(id_from_url(img_attr(item, \"src\"), \"/\"), find_text(item, \"h3\"))", "new": "        Series(id_from_url(img_attr(item, \"src\"), \"%2F\"), find_text(item, \"h3\"))"},
+    {"name": "gardo by last class", "old": "        Series(class_group(item, GARDO_ID_CLASS), find_text(item, \"h5\"))", "new": "        Series(str(item.get(\"class\", [\"\"])[-1])[1:], find_text(item, \"h5\"))"},
+    {"name": "annotation outside ci", "old": "        if github_actions:\n", "new": "        if True:\n"},
+    {"name": "same reason for both", "old": "            reason = \"取得失敗 — 上のエラーを参照\"", "new": "            reason = \"0 件 — selector が上流の HTML 変更で外れた可能性\""},
+    {"name": "zero hits not reported", "old": "        if count:\n            continue\n", "new": "        if count or series_list is not None:\n            continue\n"},
+    {"name": "index not escaped", "old": "autoescape=True", "new": "autoescape=False"},
+    {"name": "write empty catalog", "old": "    if not rss.items:\n", "new": "    if False:\n"}
+  ]
+}
