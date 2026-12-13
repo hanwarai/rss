@@ -1,0 +1,22 @@
+{
+  "target": "sites/magazinepocket/scraper.py",
+  "tests": "tests/magazinepocket",
+  "mutations": [
+    {"name": "hash keys unsorted", "old": "for key in sorted(payload)]", "new": "for key in payload]"},
+    {"name": "hash salt dropped", "old": "{pair_digest('', '')}\")", "new": "\")"},
+    {"name": "pair digest swapped", "old": "return f\"{sha256_hex(key)}_{sha512_hex(value)}\"", "new": "return f\"{sha512_hex(key)}_{sha256_hex(value)}\""},
+    {"name": "nuxt index not followed", "old": "return [values[i] for i in values[value[\"episode_id_list\"]]]", "new": "return list(values[value[\"episode_id_list\"]])"},
+    {"name": "no client id", "old": "            \"x-manga-client-id\": \"0\",\n", "new": ""},
+    {"name": "window ignored", "old": "episode_ids[-EPISODE_HASH_WINDOW:]", "new": "episode_ids"},
+    {"name": "no POST retry", "old": "create_session(allowed_methods=(\"GET\", \"POST\"))", "new": "create_session()"},
+    {"name": "http error ignored", "old": "    response.raise_for_status()\n    return list(", "new": "    return list("},
+    {"name": "utc start time", "old": "f\"{text}+0900\"", "new": "f\"{text}+0000\""},
+    {"name": "paid episodes kept", "old": "        if episode[\"point\"] != 0:\n            continue\n", "new": ""},
+    {"name": "absolute entry id", "old": "unique_id=episode[\"episode_id\"],", "new": "unique_id=f\"{url}/episode/{episode['episode_id']}\","},
+    {"name": "empty id list fetched", "old": "    if not episode_ids:\n", "new": "    if episode_ids is None:\n"},
+    {"name": "no description", "old": "description=description.text.strip() if isinstance(description, Tag) else \"\",", "new": "description=\"\","},
+    {"name": "title page error ignored", "old": "    if not response.ok:\n        logger.warning(\"%s: failed to retrieve", "new": "    if False:\n        logger.warning(\"%s: failed to retrieve"},
+    {"name": "one failure stops all", "old": "        except Exception:\n            # 1 作品", "new": "        except KeyError:\n            # 1 作品"},
+    {"name": "seed title dropped", "old": "    entries = resolve_index_entries(feed_ids, fetched, feeds_dir)", "new": "    entries = resolve_index_entries(list(fetched), fetched, feeds_dir)"}
+  ]
+}
