@@ -36,6 +36,19 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PACKAGE_DIR / "feeds"
 TEMPLATE_DIR = PACKAGE_DIR / "templates"
 SITE_URL = "https://hanwarai.github.io/free-only-rss/"
+# index から案内する姉妹リポの index。(表示名, リポ名)。saitama-np と saitama-culture は
+# feed.xml だけで index が無い (Pages のルートは 404) ので載せない
+OTHER_INDEXES: tuple[tuple[str, str], ...] = (
+    ("カドコミ", "comic-walker-rss"),
+    ("マガポケ", "magazinepocket-rss"),
+    ("ヤンマガWeb", "yanmaga-rss"),
+    ("マンガワン", "manga-one-rss"),
+    ("マンガUP!", "manga-up-rss"),
+    ("ビッコミ", "bigcomics-rss"),
+    ("コロナEX", "to-corona-ex-rss"),
+    ("アルファポリス", "alphapolis-rss"),
+    ("TVer", "tver-rss"),
+)
 
 # 全エントリ共通の固定日付。このフィードは「新着シリーズ」を知らせるものではなく
 # シリーズ別購読 URL のカタログなので、日付が動いてリーダーに再取得させたくない
@@ -379,7 +392,7 @@ def write_outputs(
         rss.write(feed_file, "utf-8")
 
     jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=True)
-    rendered = jinja_env.get_template("index.html").render(sites=sites)
+    rendered = jinja_env.get_template("index.html").render(sites=sites, other_indexes=OTHER_INDEXES)
     (output_dir / "index.html").write_text(rendered, encoding="utf-8")
 
 
