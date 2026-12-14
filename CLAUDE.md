@@ -16,15 +16,17 @@ uv run mypy                       # 対象は [tool.mypy] files に定義。引�
 uv run python -m sites.<name>     # 単一サイトのフィード生成
 uv run pre-commit install         # コミット時に上記をまとめて走らせる
 
-# 配信中のフィードが非空か、滞留している PR・Issue を一括点検する
+# 配信中のフィードが非空か、滞留している PR・Issue を一括点検する。複数フィード型は
+# index のリンクを辿って entry を合計し、index にあるのに取れないフィードを「欠落」と出す。
+# deploy の直後は新旧のファイルが混ざった過渡値が読めるので、run の完了を待ってから回す
 tools/fleet-health.sh
 
 # 生成物を公開中のフィードと突き合わせる。公開版にあった feed・entry・index のリンクが
 # 消えたか、作品名・entry の title / link が変わっていれば exit 1。新着は成否に影響しない。
 # entry の updated と本文は見ない。サイトを移植したら本番差し替え前に必ず回す。
 # 配信の常時ゲートにはしない (無料期間が終わった entry が正当に消え、そのたびに deploy が止まる)
-# ok 行の「entry N 件を照合」が全フィードで 0 なら、公開版がすでに壊れていて照合は空振り。
-# fleet-health は複数フィード型を index のリンク数でしか見ないので、この空は拾えない
+# ok 行の「entry N 件を照合」が全フィードで 0 なら、公開版がすでに壊れていて照合は空振り
+# (fleet-health では FEED 列が「空」になる)
 uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<repo>
 
 # テストが要所を検査しているかを、わざと壊して確かめる。SURVIVED が出たらテストを足す

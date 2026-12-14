@@ -47,12 +47,34 @@ probe_feed() {
       return
     fi
   done
-  # 本リポは公開中のフィードを seed するので、全件取得失敗でも link 数は落ちない。
-  # ここは他 10 リポ用の網で、本リポの取得断は run のログ側で見ること
+  # 複数フィード型は index のリンクを辿って entry を合計する。配信は公開中のフィードを
+  # seed するので、全件取得に失敗してもリンク数は落ちない。リンク数だけ見ていると、
+  # 全フィードが空でも緑に見える
   if get "https://$OWNER.github.io/$r/index.html"; then
-    n=$(count '\.xml' "$body")
+    local feeds f total=0 missing=0
+    # index は各フィードを相対リンクと購読コマンドの絶対 URL で 2 回書くので、名前で重複を除く
+    feeds=$({ grep -oE '[A-Za-z0-9_-]+\.xml' "$body" || true; } | sort -u)
+    if [ -z "$feeds" ]; then
+      rm -f "$body"
+      printf '空'
+      return
+    fi
+    while IFS= read -r f; do
+      if get "https://$OWNER.github.io/$r/$f"; then
+        total=$((total + $(count '<entry' "$body")))
+      else
+        missing=$((missing + 1))
+      fi
+    done <<<"$feeds"
     rm -f "$body"
-    [ "$n" -gt 0 ] && printf 'link=%s' "$n" || printf '空'
+    n=$(printf '%s\n' "$feeds" | wc -l | tr -d ' ')
+    if [ "$total" -eq 0 ]; then
+      printf '空'
+    elif [ "$missing" -gt 0 ]; then
+      printf 'feed=%s/entry=%s/欠落=%s' "$n" "$total" "$missing"
+    else
+      printf 'feed=%s/entry=%s' "$n" "$total"
+    fi
     return
   fi
   rm -f "$body"
@@ -60,7 +82,7 @@ probe_feed() {
 }
 
 problems=0
-printf '%-22s %-20s %-20s %-10s %6s %6s\n' REPO DEPLOY AUTO-MERGE FEED PR ISSUE
+printf '%-22s %-20s %-20s %-24s %6s %6s\n' REPO DEPLOY AUTO-MERGE FEED PR ISSUE
 
 for r in "${REPOS[@]}"; do
   # 配信ワークフローのファイル名はリポによって揺れるので名前で引く。本リポへ移した
@@ -92,12 +114,15 @@ for r in "${REPOS[@]}"; do
   pr=$(gh pr list --repo "$OWNER/$r" --state open --json number --jq 'length')
   issue=$(gh issue list --repo "$OWNER/$r" --state open --json number --jq 'length')
 
-  printf '%-22s %-20s %-20s %-10s %6s %6s\n' "$r" "$deploy" "$am" "$feed" "$pr" "$issue"
+  printf '%-22s %-20s %-20s %-24s %6s %6s\n' "$r" "$deploy" "$am" "$feed" "$pr" "$issue"
 
   case "$deploy $am" in
     *failure* | *cancelled* | *timed_out* | *"(none)"* | *"(no workflow)"*) problems=$((problems + 1)) ;;
   esac
-  [ "$feed" != "空" ] || problems=$((problems + 1))
+  # 欠落 = index にリンクがあるのにフィードが取れない。購読者には 404 が返っている
+  case "$feed" in
+    空 | *欠落*) problems=$((problems + 1)) ;;
+  esac
   [ "$pr" -eq 0 ] && [ "$issue" -eq 0 ] || problems=$((problems + 1))
 done
 
