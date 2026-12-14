@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,15 +9,25 @@
 <body>
 <div class="container">
     <h1>freeonly-rss</h1>
+    <nav class="d-flex flex-wrap gap-3 small">
+        <span class="text-muted">ほかの RSS:</span>
+        {% for label, repo in other_indexes %}
+        <a href="https://hanwarai.github.io/{{ repo }}/">{{ label }}</a>
+        {% endfor %}
+    </nav>
     <div class="mt-4 right">
         <span class="btn btn-sm btn-primary copy-btn" data-cmd="/feed subscribe https://hanwarai.github.io/free-only-rss/rss.xml">/feed subscribe</span>
     </div>
+    <div class="mt-4 sticky-top bg-body py-2">
+        <input type="search" id="title-filter" class="form-control" placeholder="タイトルで絞り込み" autocomplete="off">
+        <div id="filter-count" class="small text-muted mt-1"></div>
+    </div>
     {% for site in sites %}
-    <div class="mt-4">
+    <div class="mt-4 site">
         <h2>{{ site['title'] }}</h2>
         <ul class="list-group">
             {% for feed in site['feeds'] %}
-            <li class="list-group-item d-flex justify-content-between align-items-center">
+            <li class="list-group-item d-flex justify-content-between align-items-center series" data-title="{{ feed['title'] }}">
                 <div>{{ feed['title'] }}</div>
                 <span class="btn btn-sm btn-primary copy-btn" data-cmd="/feed subscribe {{ feed['url'] }}">/feed subscribe</span>
             </li>
@@ -30,6 +40,32 @@
 <script>
     document.querySelectorAll('.copy-btn').forEach(btn => {
         btn.addEventListener('click', () => navigator.clipboard.writeText(btn.dataset.cmd));
+    });
+
+    // 全角半角・大小文字・カタカナとひらがなの違いを無視して部分一致させる
+    const fold = s => s.normalize('NFKC').toLowerCase()
+        .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    const sections = [...document.querySelectorAll('.site')].map(site => ({
+        site,
+        items: [...site.querySelectorAll('.series')].map(li => ({li, key: fold(li.dataset.title)})),
+    }));
+    const filter = document.getElementById('title-filter');
+    const count = document.getElementById('filter-count');
+    filter.addEventListener('input', () => {
+        const query = fold(filter.value.trim());
+        let hits = 0;
+        for (const {site, items} of sections) {
+            let shown = 0;
+            for (const {li, key} of items) {
+                const match = key.includes(query);
+                // li の d-flex は !important なので hidden 属性では消えない。d-none で上書きする
+                li.classList.toggle('d-none', !match);
+                shown += match;
+            }
+            site.classList.toggle('d-none', shown === 0);
+            hits += shown;
+        }
+        count.textContent = query ? `${hits} 件` : '';
     });
 </script>
 </body>

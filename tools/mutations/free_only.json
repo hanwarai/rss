@@ -21,6 +21,9 @@
     {"name": "magcomi placeholder img", "old": "get_attr(find_tag(item, \"img\", src=SERIES_THUMBNAIL), \"src\")", "new": "img_attr(item, \"src\")"},
     {"name": "bunch kai description as title", "old": "find_text(item, \"p\", class_=re.compile(\"^SeriesItem_title__\"))", "new": "find_text(item, \"p\")"},
     {"name": "bunch kai rss on own host", "old": "        \"https://kuragebunch.com\",\n        parse_comicbunch_kai,", "new": "        \"https://comicbunch-kai.com\",\n        parse_comicbunch_kai,"},
+    {"name": "other indexes not rendered", "old": "sites=sites, other_indexes=OTHER_INDEXES", "new": "sites=sites, other_indexes=()"},
+    {"name": "other indexes miss a site", "old": "    (\"TVer\", \"tver-rss\"),\n", "new": ""},
+    {"name": "other indexes link itself", "old": "    (\"TVer\", \"tver-rss\"),\n", "new": "    (\"TVer\", \"tver-rss\"),\n    (\"無料\", \"free-only-rss\"),\n"},
     {"name": "ichicomi raw slash", "old": "        Series(id_from_url(img_attr(item, \"src\"), \"%2F\"), find_text(item, \"h4\"))\n        for item in soup.find_all(\"div\", class_=re.compile(\"^Series_series__\"))", "new": "        Series(id_from_url(img_attr(item, \"src\"), \"/\"), find_text(item, \"h4\"))\n        for item in soup.find_all(\"div\", class_=re.compile(\"^Series_series__\"))"}
   ]
 }

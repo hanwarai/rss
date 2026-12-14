@@ -95,3 +95,33 @@ def test_index_escapes_series_titles(tmp_path: Path) -> None:
     index = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "<script>x</script>" not in index
     assert "&lt;script&gt;" in index
+
+
+def _index(tmp_path: Path, series: list[scraper.Series]) -> str:
+    rss, sites = scraper.build_feed([(DAYS, series)])
+    scraper.write_outputs(rss, sites, tmp_path)
+    return (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_index_gives_each_series_its_title_for_the_filter(tmp_path: Path) -> None:
+    # 絞り込みはブラウザの JS が data-title を読んで行う
+    index = _index(tmp_path, [scraper.Series("1", 'テスト"作品')])
+    assert 'id="title-filter"' in index
+    assert 'data-title="テスト&#34;作品"' in index
+
+
+def test_index_links_the_other_fleet_indexes(tmp_path: Path) -> None:
+    index = _index(tmp_path, [scraper.Series("1", "あ")])
+    for label, repo in scraper.OTHER_INDEXES:
+        assert f'<a href="https://hanwarai.github.io/{repo}/">{label}</a>' in index
+    assert 'href="https://hanwarai.github.io/free-only-rss/"' not in index
+
+
+def test_other_indexes_cover_every_site_with_an_index() -> None:
+    # 本リポに index を持つサイトを足して、ここに載せ忘れると落ちる
+    sites_dir = Path(scraper.__file__).parents[1]
+    with_index = {
+        path.parents[1].name.replace("_", "-") + "-rss"
+        for path in sites_dir.glob("*/templates/index.html")
+    }
+    assert {repo for _, repo in scraper.OTHER_INDEXES} == with_index - {"free-only-rss"}
