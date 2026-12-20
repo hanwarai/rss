@@ -19,7 +19,7 @@ browser = ["playwright>=1.56.0"]
 
 [dependency-groups]
 dev = [
-    "mypy>=1.19.1",
+    "mypy>=2.5.0",
     "pre-commit>=4.4.0",
     "pytest>=9.0.1",
     "pytest-cov>=7.0.0",
@@ -28,7 +28,7 @@ dev = [
     "types-requests>=2.33.0.20251016",
 ]
 # uv 本体のバージョン。各リポに散っていたピンをここ 1 か所に集約した
-ci = ["uv==0.13.13"]
+ci = ["uv==0.13.17"]
 
 [build-system]
 requires = ["hatchling"]
