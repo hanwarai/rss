@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # bigcomics を手元の回線で生成し、配信リポ (hanwarai/bigcomics-rss) の main に push する。
-# Mac 上の Claude ルーティンがこの 1 本だけを呼ぶ。
+# Mac の launchd が tools/bigcomics-launchd.sh 経由で呼ぶ。
 #
 # bigcomics.jp は Actions とクラウドの IP を 403 で弾く (2026-12-13 確認) ため、家庭回線の Mac で回す。
 # 作業コピーはブランチや未コミットの変更を抱えていることがあり、push HEAD:main で
