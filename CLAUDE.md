@@ -33,10 +33,16 @@ uv run python tools/diff_published.py sites/<name> https://hanwarai.github.io/<r
 uv run python tools/mutate.py tools/mutations/<name>.json
 
 # bigcomics を生成して配信リポの feeds/ に push する。1 作品も取れなかったときは push せず exit 1
-# (seed があると index は書けてしまうため)。ルーティンは後者のラッパーを呼ぶ。ラッパーは
+# (seed があると index は書けてしまうため)。定期実行は後者のラッパーを呼ぶ。ラッパーは
 # ~/.cache/bigcomics-routine 下の専用 clone を origin/main に合わせてから前者を走らせる
 uv run python -m tools.publish_bigcomics <hanwarai/bigcomics-rss のチェックアウト>
 tools/bigcomics-routine.sh
+
+# bigcomics の定期実行を Mac の launchd に登録する・時刻を待たずに 1 回動かす・外す。
+# 台本はコピーして登録するので、tools/bigcomics-*.sh を変えたら install し直す
+uv run python -m tools.bigcomics_launchd install
+uv run python -m tools.bigcomics_launchd run
+uv run python -m tools.bigcomics_launchd uninstall
 ```
 
 ## Architecture
@@ -58,7 +64,7 @@ sites/<name>/feed.csv → sites/<name>/scraper.py → sites/<name>/feeds/*.xml +
 
 移植済み: `comic_walker` (配信先 hanwarai/comic-walker-rss)、`tver` (hanwarai/tver-rss)、`yanmaga` (hanwarai/yanmaga-rss)、`saitama_np` (hanwarai/saitama-np-rss)、`magazinepocket` (hanwarai/magazinepocket-rss)、`free_only` (hanwarai/free-only-rss)、`to_corona_ex` (hanwarai/to-corona-ex-rss)、`bigcomics` (hanwarai/bigcomics-rss)、`saitama_culture` (hanwarai/saitama-culture-rss)、`manga_one` (hanwarai/manga-one-rss)、`alphapolis` (hanwarai/alphapolis-rss)
 
-`bigcomics` は上流の WAF (CloudFront) が Actions の IP も Claude のクラウド環境の IP も 403 で弾く (2026-12-13 に両方確認。手元の家庭回線からは取れる)。そのため取得は、ユーザーの Mac (Remote Control の環境) で動く Claude ルーティンが `tools/bigcomics-routine.sh` を呼んで行い、bigcomics-rss の `feeds/` にコミットして push する。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。Mac が止まっている間は更新も止まる
+`bigcomics` は上流の WAF (CloudFront) が Actions の IP も Claude のクラウド環境の IP も 403 で弾く (2026-12-13 に両方確認。手元の家庭回線からは取れる)。そのため取得は、ユーザーの Mac の launchd (`com.hanwarai.bigcomics-rss`、毎日 9 時と 21 時) が `tools/bigcomics-routine.sh` を呼んで行い、bigcomics-rss の `feeds/` にコミットして push する。失敗すると Mac に通知を出し、ログは `~/Library/Logs/bigcomics-rss.log` に残る。bigcomics-rss の Actions は取得せず、コミット済みの `feeds/` を Pages に出すだけ。Mac が止まっている間は更新も止まる
 
 新規: `manga_up` (配信先 hanwarai/manga-up-rss)。作品ページの RSC ペイロード (`self.__next_f.push`) から話の一覧を読み、Web で今すぐ無料の話 (`publishingStatus == 3`) だけを載せる。話に公開日が無いため、entry の日付は前回のフィードに載った日を引き継ぎ、初めて見えた話は実行時刻になる。seed が無いと全話の日付がその回の時刻に揃う
 
